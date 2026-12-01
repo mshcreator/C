@@ -1,0 +1,2464 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مغامرة أبطال البيانات — ناتج التعلم ١٣</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-sky: #f0f9ff;
+      --card-bg: #ffffff;
+      --ink-main: #0f172a;
+      --ink-muted: #475569;
+      --brand-primary: #0284c7;
+      --brand-accent: #f59e0b;
+      --brand-success: #16a34a;
+      --brand-danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 15%, rgba(251, 191, 36, 0.16), transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(52, 211, 153, 0.14), transparent 42%),
+        var(--bg-sky);
+      color: var(--ink-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* دوائر التظليل بأسلوب ورقة الاختبار التفاعلية */
+    .bubble-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      border: 2.5px solid #0284c7;
+      background-color: #ffffff;
+      color: #0284c7;
+      font-weight: 800;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 2px 0 rgba(2, 132, 199, 0.16);
+    }
+
+    .bubble-btn:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.05);
+      background-color: #e0f2fe;
+      box-shadow: 0 5px 12px rgba(2, 132, 199, 0.22);
+    }
+
+    .bubble-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .bubble-btn.shaded {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border-color: #0f172a;
+      color: #ffffff;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(2, 132, 199, 0.22);
+    }
+
+    .bubble-btn.correct-bubble {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      border-color: #15803d;
+      color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.25);
+    }
+
+    .bubble-btn.wrong-bubble {
+      background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+      border-color: #b91c1c;
+      color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.22);
+    }
+
+    /* بطاقات الاختيارات المقابلة للتظليل */
+    .choice-card {
+      transition: transform 0.16s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+      cursor: pointer;
+    }
+
+    .choice-card:hover:not(.locked) {
+      transform: translateY(-2px);
+      border-color: #38bdf8;
+      background-color: #f8fafc;
+    }
+
+    .choice-card.selected-choice {
+      border-color: #0284c7;
+      background-color: #f0f9ff;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.16);
+    }
+
+    .choice-card.correct-choice {
+      border-color: #16a34a;
+      background-color: #f0fdf4;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+    }
+
+    .choice-card.wrong-choice {
+      border-color: #dc2626;
+      background-color: #fef2f2;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes shakeSoft {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+
+    .animate-pop {
+      animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .animate-shake {
+      animation: shakeSoft 0.32s ease-in-out;
+    }
+
+    .confetti-piece {
+      position: fixed;
+      top: -16px;
+      width: 10px;
+      height: 16px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 60;
+      animation: confettiFall linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0% {
+        transform: translateY(-10px) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(105vh) rotate(540deg);
+        opacity: 0;
+      }
+    }
+
+    /* جداول ورسوم بيانية نظيفة وواضحة للطلاب */
+    .math-table th,
+    .math-table td {
+      border: 1.5px solid #cbd5e1;
+      padding: 0.45rem 0.65rem;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .math-table th {
+      background-color: #e0f2fe;
+      color: #0369a1;
+    }
+
+    /* شهادة إنجاز تناسب الجنسين مع دعم الطباعة */
+    .certificate-frame {
+      background: linear-gradient(135deg, #fffbeb 0%, #ffffff 48%, #f0f9ff 100%);
+      border: 3px double #d97706;
+      box-shadow: inset 0 0 0 6px rgba(2, 132, 199, 0.08), 0 14px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      header,
+      #welcomeScreen,
+      #gameScreen,
+      #reviewSection,
+      #summaryActionsBar,
+      #confettiLayer {
+        display: none !important;
+      }
+      #summaryScreen {
+        display: block !important;
+      }
+      #summaryScreen > div {
+        box-shadow: none !important;
+        border: none !important;
+      }
+      #summaryTopBanner {
+        display: none !important;
+      }
+      .certificate-frame {
+        break-inside: avoid;
+      }
+    }
+
+    /* جداول مصغرة داخل بطاقات الاختيارات (للسؤال ١ والسؤال ٤) */
+    .option-mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      background-color: #ffffff;
+    }
+
+    .option-mini-table th,
+    .option-mini-table td {
+      border: 1px solid #cbd5e1;
+      padding: 0.25rem 0.45rem;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .option-mini-table th {
+      background-color: #f0f9ff;
+      color: #0369a1;
+      font-size: 0.72rem;
+    }
+
+    /* كانفاس قلم التظليل داخل كل دائرة */
+    .shade-pen-canvas {
+      width: 52px;
+      height: 52px;
+      border-radius: 9999px;
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-200 selection:text-sky-950">
+  <!-- حاوية قصاصات الاحتفال -->
+  <div id="confettiLayer"></div>
+
+  <!-- الشريط العلوي: هوية المغامرة، نقاط الخبرة، السلسلة، والصوت -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 border-b border-sky-100 shadow-sm">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center shadow-md animate-float">
+          <!-- أيقونة بوصلة البيانات -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm sm:text-base font-extrabold text-slate-900">مغامرة أبطال البيانات</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+              ناتج التعلم ١٣ • الصف ٣ ب
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-semibold">
+            جمع البيانات وتنظيمها وتمثيلها وقراءتها وتفسيرها
+          </p>
+        </div>
+      </div>
+
+      <!-- عدادات التحفيز والتقدم -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-extrabold shadow-2xs" title="نقاط المغامرة">
+          <span>⭐</span>
+          <span id="scoreDisplay">٠</span>
+          <span class="hidden md:inline text-[11px] font-bold text-amber-600">نقطة</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-orange-50 border border-orange-200 text-orange-700 px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-extrabold shadow-2xs" title="سلسلة الإجابات الصحيحة المتتالية">
+          <span>🔥</span>
+          <span id="streakDisplay">٠</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-sky-50 border border-sky-200 text-sky-800 px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-extrabold shadow-2xs" title="مرحلة التقدم">
+          <span>🗺️</span>
+          <span id="progressCounterDisplay">١ / ١٠</span>
+        </div>
+
+        <button
+          id="soundToggleBtn"
+          type="button"
+          class="p-2 sm:px-3 sm:py-1.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition cursor-pointer"
+          aria-label="تشغيل أو كتم الصوت"
+        >
+          <span id="soundIcon">🔊</span>
+          <span class="hidden sm:inline" id="soundLabel">الصوت</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- شريط تقدم الرحلة عبر الجزر الأربع -->
+    <div class="w-full h-2 bg-sky-100 overflow-hidden">
+      <div id="topProgressBar" class="h-full bg-gradient-to-l from-emerald-500 via-sky-500 to-indigo-500 transition-all duration-500 ease-out" style="width: 10%;"></div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-7">
+
+    <!-- شاشة البداية الترحيبية -->
+    <section id="welcomeScreen" class="animate-pop">
+      <div class="rounded-3xl bg-white border border-sky-100 shadow-xl overflow-hidden">
+        <div class="bg-gradient-to-l from-sky-600 via-blue-600 to-indigo-700 text-white p-6 sm:p-10 relative overflow-hidden">
+          <div class="relative z-10 max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs sm:text-sm font-bold mb-4 border border-white/25">
+              <span>🧭</span>
+              <span>رحلة استكشافية عبر ٤ جزر للبيانات والرسوم</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-black leading-tight mb-3">
+              أهلاً بك يا بطل البيانات! هل أنت مستعد لفكّ ألغاز الجداول والأعمدة؟
+            </h1>
+            <p class="text-sky-100 text-sm sm:text-lg leading-relaxed font-semibold mb-6">
+              في هذه المغامرة ستنتقل عبر <strong id="welcomeQuestionCountText">١٢ تحدياً مشوّقاً</strong> تغطي ناتج التعلم ١٣. اقرأ السؤال بدقة، واختر إجابتك، ثم <strong>ظلّل الدائرة الصحيحة في لوحة التظليل بجانب كل سؤال</strong> تماماً كما في أوراق الاختبار، واجمع النجوم والشعلات!
+            </p>
+
+            <!-- إدخال اسم البطل اختيارياً للتحفيز الشخصي -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-xl">
+              <div class="flex-1">
+                <label for="playerNameInput" class="sr-only">اسم الطالب أو الطالبة</label>
+                <input
+                  id="playerNameInput"
+                  type="text"
+                  maxlength="24"
+                  placeholder="اكتب اسمك هنا (مثال: سارة / راشد)..."
+                  class="w-full px-4 py-3.5 rounded-2xl text-slate-900 bg-white placeholder:text-slate-400 font-bold text-sm sm:text-base shadow-inner focus:outline-none focus:ring-4 focus:ring-amber-300"
+                />
+              </div>
+              <button
+                id="startAdventureBtn"
+                type="button"
+                class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-base sm:text-lg shadow-lg shadow-orange-950/20 hover:scale-[1.02] active:scale-[0.98] transition cursor-pointer flex items-center justify-center gap-2"
+              >
+                <span>🚀</span>
+                <span>ابدأ المغامرة الآن</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- زخرفة بصرية خفيفة -->
+          <div class="hidden lg:flex flex-col items-center justify-center gap-3 absolute left-10 top-1/2 -translate-y-1/2 bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-6 w-56">
+            <div class="text-5xl animate-float">📊</div>
+            <div class="text-center">
+              <div class="font-extrabold text-base">لوحة تظليل فورية</div>
+              <p class="text-xs text-sky-100 mt-1 leading-relaxed">ظلّل دائرة (أ، ب، ج، د) بجانب كل سؤال وتحقّق فوراً!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- بطاقات الجزر الأربع -->
+        <div class="p-5 sm:p-8 bg-slate-50/70">
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-800 mb-4 flex items-center gap-2">
+            <span>🗺️</span>
+            <span>مسار الرحلة في ناتج التعلم ١٣:</span>
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="bg-white rounded-2xl p-4 border border-sky-100 shadow-2xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-2xl">🏝️</span>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">المرحلة ١</span>
+              </div>
+              <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">جزيرة الجداول والإشارات</h3>
+              <p class="text-xs text-slate-500 font-semibold mt-1 leading-relaxed">جمع البيانات من البيئة وتنظيمها في جداول تكرارية وإشارات.</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-indigo-100 shadow-2xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-2xl">📊</span>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">المرحلة ٢</span>
+              </div>
+              <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">وادي الأعمدة والرموز</h3>
+              <p class="text-xs text-slate-500 font-semibold mt-1 leading-relaxed">تمثيل البيانات بالأعمدة الرأسية والأفقية والرموز واستخدام المفتاح.</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-emerald-100 shadow-2xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-2xl">🔍</span>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">المرحلة ٣</span>
+              </div>
+              <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">قلعة قراءة التمثيلات</h3>
+              <p class="text-xs text-slate-500 font-semibold mt-1 leading-relaxed">قراءة الأعمدة والصور والمقارنة بين الفئات بدقة وسرعة.</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-amber-100 shadow-2xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-2xl">👑</span>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">المرحلة ٤</span>
+              </div>
+              <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">قمة تفسير البيانات</h3>
+              <p class="text-xs text-slate-500 font-semibold mt-1 leading-relaxed">التمثيل بالنقاط، إيجاد الفروق، وحساب الرموز في التحديات الكبرى.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- شاشة اللعب التفاعلية -->
+    <section id="gameScreen" class="hidden space-y-4">
+      <!-- شريط خريطة المراحل والانتقال السريع -->
+      <div class="bg-white rounded-2xl p-3 sm:p-4 border border-sky-100 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span id="stageBadgeIcon" class="text-2xl">🏝️</span>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="stageTitleDisplay" class="text-sm sm:text-base font-black text-sky-900">جزيرة الجداول والإشارات</span>
+              <span id="indicatorTagDisplay" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
+                المؤشر: جمع البيانات وتنظيمها
+              </span>
+            </div>
+            <p id="storyCaptionDisplay" class="text-xs text-slate-500 font-semibold mt-0.5">
+              يساعدك أصدقاء الرحلة على قراءة المعطيات بدقة قبل التظليل!
+            </p>
+          </div>
+        </div>
+
+        <!-- أزرار أرقام الأسئلة لعرض حالة التظليل -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0" id="questionNavDots" aria-label="التنقل بين الأسئلة"></div>
+      </div>
+
+      <!-- تخطيط السؤال + لوحة التظليل بجانب السؤال -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- العمود الرئيسي (السؤال + الوسيلة البصرية + الخيارات) -->
+        <div class="lg:col-span-8 bg-white rounded-3xl p-4 sm:p-6 border border-sky-100 shadow-md animate-pop" id="questionCard">
+          <!-- رأس السؤال -->
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span id="questionNumberPill" class="px-3 py-1 rounded-xl bg-sky-600 text-white font-black text-xs sm:text-sm">
+                السؤال ١
+              </span>
+              <span id="questionPointsPill" class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800 font-extrabold text-xs">
+                +١٠٠ نقطة
+              </span>
+            </div>
+
+            <button
+              id="hintBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <span>💡</span>
+              <span>تلميح البطل</span>
+            </button>
+          </div>
+
+          <!-- نص السؤال -->
+          <h2 id="questionText" class="text-base sm:text-xl font-extrabold text-slate-900 leading-relaxed mb-4"></h2>
+
+          <!-- صندوق التلميح (يظهر عند الطلب) -->
+          <div id="hintBox" class="hidden mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 text-xs sm:text-sm font-bold flex items-start gap-2">
+            <span class="text-base">💡</span>
+            <span id="hintText"></span>
+          </div>
+
+          <!-- الوسيلة البصرية (جدول، إشارات، أعمدة، رموز، نقاط) -->
+          <div id="visualContainer" class="mb-5 p-3 sm:p-4 rounded-2xl bg-slate-50/90 border border-slate-200/80 overflow-x-auto"></div>
+
+          <!-- اختيارات الإجابة المترابطة مع لوحة التظليل -->
+          <div class="space-y-2.5" id="choicesContainer" role="radiogroup" aria-label="خيارات السؤال"></div>
+        </div>
+
+        <!-- لوحة التظليل بجانب السؤال (Interactive Shading Sheet / Bubble Panel) -->
+        <aside class="lg:col-span-4 bg-white rounded-3xl p-4 sm:p-5 border-2 border-sky-200/90 shadow-lg lg:sticky lg:top-20">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center text-sm font-black">✏️</span>
+              <div>
+                <h3 class="text-sm sm:text-base font-black text-slate-900">لوحة التظليل بجانب السؤال</h3>
+                <p class="text-[11px] text-slate-500 font-bold">ظلّل الدائرة المطابقة لإجابتك</p>
+              </div>
+            </div>
+            <span id="shadeStatusBadge" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+              لم يُظلَّل
+            </span>
+          </div>
+
+          <!-- صف التظليل التفاعلي للسؤال الحالي -->
+          <div class="bg-gradient-to-b from-sky-50/80 to-white rounded-2xl p-4 border border-sky-100 mb-3.5">
+            <div class="flex items-center justify-between mb-3">
+              <span id="shadeRowLabel" class="text-xs sm:text-sm font-black text-sky-950">سؤال ١ — ظلل الإجابة:</span>
+              <button
+                id="clearShadeBtn"
+                type="button"
+                class="text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition cursor-pointer disabled:opacity-40 disabled:pointer-events-none"
+              >
+                مسح التظليل
+              </button>
+            </div>
+
+            <p class="text-[11px] text-sky-800 font-bold mb-2.5 text-center">
+              ✏️ حرّك إصبعك أو القلم داخل الدائرة لتظليلها، أو انقر عليها
+            </p>
+
+            <div class="grid grid-cols-4 gap-2 py-1" id="activeBubblesRow">
+              <!-- تُملأ دوائر قلم التظليل أ، ب، ج، د برمجياً -->
+            </div>
+          </div>
+
+          <!-- سجل مصغر لتظليل الأسئلة السابقة والحالية -->
+          <div class="mb-4">
+            <div class="text-xs font-extrabold text-slate-600 mb-2 flex items-center justify-between">
+              <span>سجل تظليل المغامرة</span>
+              <span id="shadedCountText" class="text-sky-700">٠ / ١٠ مظلّل</span>
+            </div>
+            <div id="miniSheetLog" class="grid grid-cols-5 gap-1.5 text-center"></div>
+          </div>
+
+          <!-- أزرار التحقق والانتقال -->
+          <div class="space-y-2.5">
+            <button
+              id="checkAnswerBtn"
+              type="button"
+              class="w-full py-3 px-4 rounded-2xl bg-gradient-to-l from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-500 text-white font-black text-sm sm:text-base shadow-md hover:shadow-lg transition cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              disabled
+            >
+              <span>✅</span>
+              <span>تأكيد التظليل والتحقق</span>
+            </button>
+
+            <button
+              id="nextQuestionBtn"
+              type="button"
+              class="hidden w-full py-3 px-4 rounded-2xl bg-gradient-to-l from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-black text-sm sm:text-base shadow-md hover:shadow-lg transition cursor-pointer flex items-center justify-center gap-2"
+            >
+              <span id="nextBtnText">التحدي التالي</span>
+              <span>⬅️</span>
+            </button>
+          </div>
+
+          <!-- رسالة التحفيز والتغذية الراجعة الفورية -->
+          <div id="feedbackBanner" class="hidden mt-3.5 p-3.5 rounded-2xl border text-xs sm:text-sm font-bold leading-relaxed animate-pop"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- شاشة الختام والتتويج -->
+    <section id="summaryScreen" class="hidden animate-pop">
+      <div class="bg-white rounded-3xl border border-sky-100 shadow-xl overflow-hidden">
+        <div id="summaryTopBanner" class="bg-gradient-to-l from-emerald-600 via-teal-600 to-sky-700 text-white p-6 sm:p-10 text-center">
+          <div class="text-5xl sm:text-6xl mb-3 animate-float" id="trophyEmoji">🏆</div>
+          <h2 class="text-2xl sm:text-4xl font-black mb-2" id="finalTitle">أحسنت يا بطل البيانات!</h2>
+          <p class="text-emerald-50 text-sm sm:text-lg font-semibold max-w-2xl mx-auto" id="finalMessage">
+            أنهيت جميع تحديات ناتج التعلم ١٣ بنجاح وبراعة في قراءة وتنظيم وتمثيل البيانات.
+          </p>
+
+          <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto mt-6">
+            <div class="bg-white/15 backdrop-blur-xs rounded-2xl p-3 border border-white/20">
+              <div class="text-xs text-emerald-100 font-bold">النتيجة</div>
+              <div class="text-xl sm:text-2xl font-black mt-0.5" id="finalCorrectCount">٠ / ١٦</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur-xs rounded-2xl p-3 border border-white/20">
+              <div class="text-xs text-emerald-100 font-bold">مجموع النقاط</div>
+              <div class="text-xl sm:text-2xl font-black mt-0.5" id="finalScoreDisplay">٠</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur-xs rounded-2xl p-3 border border-white/20">
+              <div class="text-xs text-emerald-100 font-bold">أعلى سلسلة</div>
+              <div class="text-xl sm:text-2xl font-black mt-0.5" id="finalStreakDisplay">٠ 🔥</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-8 space-y-6">
+          <!-- شهادة إنجاز رسمية تناسب الجنسين -->
+          <div id="achievementCertificate" class="certificate-frame rounded-3xl p-5 sm:p-8 relative overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/80 pb-3 mb-5">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-black">
+                <span>🏅</span>
+                <span>شهادة إنجاز • ناتج التعلم ١٣</span>
+              </span>
+              <span class="text-xs font-extrabold text-sky-900">مغامرة أبطال البيانات — الصف الثالث الابتدائي</span>
+            </div>
+
+            <div class="text-center max-w-2xl mx-auto space-y-3">
+              <div class="text-3xl sm:text-4xl">🌟🎓🌟</div>
+              <h3 id="certHeading" class="text-xl sm:text-3xl font-black text-slate-900">
+                شهادة تقدير وإنجاز في مهارات البيانات
+              </h3>
+              <p class="text-xs sm:text-sm font-bold text-slate-600">تُمنح هذه الشهادة بكل فخر واعتزاز إلى:</p>
+              <div id="certRecipientName" class="text-2xl sm:text-3xl font-black text-sky-800 py-1.5 px-5 rounded-2xl bg-sky-50/90 border border-sky-200 inline-block">
+                بطل البيانات المتميز
+              </div>
+              <p id="certBodyText" class="text-sm sm:text-base font-bold text-slate-800 leading-relaxed pt-1">
+                نظير إتمام مغامرة أبطال البيانات بنجاح، وإتقان جمع البيانات وتنظيمها وتمثيلها بالأعمدة والرموز وقراءتها وتفسيرها.
+              </p>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 text-xs sm:text-sm font-extrabold">
+                <div class="bg-white/90 rounded-2xl p-2.5 border border-amber-200 text-amber-950">
+                  الإجابات الصحيحة: <span id="certScoreRatio">٠ / ١٢</span>
+                </div>
+                <div class="bg-white/90 rounded-2xl p-2.5 border border-sky-200 text-sky-950">
+                  النقاط المكتسبة: <span id="certPoints">٠</span>
+                </div>
+                <div class="bg-white/90 rounded-2xl p-2.5 border border-emerald-200 text-emerald-950">
+                  التقدير: <span id="certRank">متميز</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="reviewSection">
+            <h3 class="text-base sm:text-lg font-black text-slate-900 mb-4 flex items-center gap-2">
+              <span>📋</span>
+              <span>مراجعة ورقة التظليل والإجابات:</span>
+            </h3>
+            <div id="reviewList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+
+          <div id="summaryActionsBar" class="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              id="printCertificateBtn"
+              type="button"
+              class="px-6 py-3.5 rounded-2xl bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm sm:text-base shadow-md transition cursor-pointer flex items-center gap-2"
+            >
+              <span>🖨️</span>
+              <span>طباعة شهادة الإنجاز</span>
+            </button>
+            <button
+              id="replayAdventureBtn"
+              type="button"
+              class="px-7 py-3.5 rounded-2xl bg-gradient-to-l from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-black text-sm sm:text-base shadow-md transition cursor-pointer flex items-center gap-2"
+            >
+              <span>🔄</span>
+              <span>إعادة المغامرة من جديد</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * نظام الصوت التحفيزي باستخدام Tone.js بدون أي ملفات خارجية.
+     * يتفعل بأمان بعد تفاعل المستخدم الأول.
+     */
+    const SoundFX = {
+      enabled: true,
+      ready: false,
+      async ensureAudio() {
+        if (!this.enabled || typeof Tone === 'undefined') return false;
+        try {
+          if (Tone.context.state !== 'running') {
+            await Tone.start();
+          }
+          this.ready = true;
+          return true;
+        } catch (err) {
+          return false;
+        }
+      },
+      async playShade() {
+        if (!(await this.ensureAudio())) return;
+        try {
+          const synth = new Tone.Synth({
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.005, decay: 0.06, sustain: 0.02, release: 0.08 }
+          }).toDestination();
+          synth.triggerAttackRelease('C5', '32n');
+          setTimeout(() => synth.dispose(), 200);
+        } catch (e) {}
+      },
+      async playSuccess() {
+        if (!(await this.ensureAudio())) return;
+        try {
+          const synth = new Tone.PolySynth(Tone.Synth, {
+            envelope: { attack: 0.01, decay: 0.14, sustain: 0.05, release: 0.2 }
+          }).toDestination();
+          const now = Tone.now();
+          synth.triggerAttackRelease('C5', '16n', now);
+          synth.triggerAttackRelease('E5', '16n', now + 0.08);
+          synth.triggerAttackRelease('G5', '8n', now + 0.16);
+          setTimeout(() => synth.dispose(), 600);
+        } catch (e) {}
+      },
+      async playTryAgain() {
+        if (!(await this.ensureAudio())) return;
+        try {
+          const synth = new Tone.Synth({
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.01, decay: 0.14, sustain: 0.02, release: 0.15 }
+          }).toDestination();
+          const now = Tone.now();
+          synth.triggerAttackRelease('E4', '16n', now);
+          synth.triggerAttackRelease('C4', '12n', now + 0.1);
+          setTimeout(() => synth.dispose(), 450);
+        } catch (e) {}
+      },
+      async playFanfare() {
+        if (!(await this.ensureAudio())) return;
+        try {
+          const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+          const notes = ['C5', 'E5', 'G5', 'C6'];
+          const now = Tone.now();
+          notes.forEach((n, idx) => {
+            synth.triggerAttackRelease(n, '12n', now + idx * 0.12);
+          });
+          setTimeout(() => synth.dispose(), 1000);
+        } catch (e) {}
+      }
+    };
+
+    /**
+     * بنك أسئلة المغامرة المستند إلى ناتج التعلم ١٣ (الصف الثالث الابتدائي).
+     * كل سؤال يحتوي على: مرحلة، مؤشر، نص السؤال، تلميح، رسم/جدول تفاعلي، ٤ خيارات (أ، ب، ج، د)، الإجابة الصحيحة، وشرح محفز.
+     */
+    const ADVENTURE_QUESTIONS = [
+      {
+        id: 1,
+        stageIcon: '🏝️',
+        stageName: 'جزيرة الجداول والإشارات',
+        indicator: 'يجمع البيانات وينظمها في فئات باستخدام الجداول التكرارية',
+        story: 'سألت سارة أصدقاءها في الصف عن ألوانهم المفضلة لتساعدهم في ترتيب لوحة الفصل!',
+        question: 'سألت سارة أصدقائها في الصف عن اللون المفضل لديهم فكانت الإجابات: الأحمر، الأحمر، الأزرق، الأخضر، الأصفر، الأحمر، الأخضر، الأزرق، الأحمر، الأصفر. أي الجداول التكرارية التالية تمثل الإجابات بشكل صحيح؟',
+        hint: 'عدّ كم مرة تكرر كل لون: الأحمر (٤)، الأزرق (٢)، الأخضر (٢)، الأصفر (٢).',
+        visualType: 'rawList',
+        rawItems: ['الأحمر', 'الأحمر', 'الأزرق', 'الأخضر', 'الأصفر', 'الأحمر', 'الأخضر', 'الأزرق', 'الأحمر', 'الأصفر'],
+        optionTables: {
+          أ: [
+            { cat: 'الأحمر', count: '٤' },
+            { cat: 'الأزرق', count: '٢' },
+            { cat: 'الأخضر', count: '٢' },
+            { cat: 'الأصفر', count: '٢' }
+          ],
+          ب: [
+            { cat: 'الأحمر', count: '٣' },
+            { cat: 'الأزرق', count: '٣' },
+            { cat: 'الأخضر', count: '٢' },
+            { cat: 'الأصفر', count: '٢' }
+          ],
+          ج: [
+            { cat: 'الأحمر', count: '٢' },
+            { cat: 'الأزرق', count: '٢' },
+            { cat: 'الأخضر', count: '٢' },
+            { cat: 'الأصفر', count: '٤' }
+          ],
+          د: [
+            { cat: 'الأحمر', count: '٢' },
+            { cat: 'الأزرق', count: '٢' },
+            { cat: 'الأخضر', count: '٣' },
+            { cat: 'الأصفر', count: '٣' }
+          ]
+        },
+        options: {
+          أ: 'الأحمر: ٤ ، الأزرق: ٢ ، الأخضر: ٢ ، الأصفر: ٢',
+          ب: 'الأحمر: ٣ ، الأزرق: ٣ ، الأخضر: ٢ ، الأصفر: ٢',
+          ج: 'الأحمر: ٢ ، الأزرق: ٢ ، الأخضر: ٢ ، الأصفر: ٤',
+          د: 'الأحمر: ٢ ، الأزرق: ٢ ، الأخضر: ٣ ، الأصفر: ٣'
+        },
+        correct: 'أ',
+        praise: 'ممتاز! عدّك للألوان كان دقيقاً جداً، والجدول (أ) يطابق الإجابات تماماً.'
+      },
+      {
+        id: 2,
+        stageIcon: '🏝️',
+        stageName: 'جزيرة الجداول والإشارات',
+        indicator: 'يقرأ جداول الإشارات ويحدد الفئة الأكبر',
+        story: 'في حديقة الزهور سُجلت أصوات الأطفال لاختيار الزهرة المفضلة في الحديقة.',
+        question: 'باستعمال جدول الإشارات المجاور، ما الزهرة التي حصلت على أكبر عدد من الأصوات؟',
+        hint: 'كل حزمة إشارات مكتملة (حزمة من ٥) تساوي ٥ أصوات. الزنبق لديه حزمتان (١٠ أصوات) وهو الأكثر.',
+        visualType: 'tallyTable',
+        tableTitle: 'الزَّهْرَةُ المُفَضَّلَةُ',
+        headers: ['نَوْعُ الزَّهْرَةِ', 'الإِشَارَاتُ'],
+        rows: [
+          { label: 'الزَّنْبَقُ', tally: 10 },
+          { label: 'الأقْحُوَانُ', tally: 4 },
+          { label: 'الجُورِيُّ', tally: 6 },
+          { label: 'السَّوْسَنُ', tally: 2 }
+        ],
+        options: {
+          أ: 'الزنبق',
+          ب: 'الأقحوان',
+          ج: 'الجوري',
+          د: 'السوسن'
+        },
+        correct: 'أ',
+        praise: 'رائع يا بطل! الزنبق حصل على ١٠ أصوات وهو الأكثر تفضيلاً.'
+      },
+      {
+        id: 3,
+        stageIcon: '🏝️',
+        stageName: 'جزيرة الجداول والإشارات',
+        indicator: 'يجمع التكرارات من جدول الإشارات لإيجاد المجموع الكلي',
+        story: 'تتابع شركة نقل أسطول سياراتها في ٤ دول خليجية خلال رحلة التفتيش.',
+        question: 'يبين جدول الإشارات أدناه عدد السيارات التي تمتلكها إحدى الشركات في ٤ بلدان مختلفة. ما العدد الكلي للسيارات المملوكة للشركة؟',
+        hint: 'احسب عدد السيارات في كل بلد أولاً ثم اجمعها: الكويت (٣) + السعودية (١١) + البحرين (٥) + الإمارات (٨).',
+        visualType: 'tallyTable',
+        tableTitle: 'سيارات الشركة في ٤ بلدان',
+        headers: ['الْبَلَدُ', 'الإِشَارَاتُ'],
+        rows: [
+          { label: 'الكُوَيْتُ', tally: 3 },
+          { label: 'السُّعُودِيَّةُ', tally: 11 },
+          { label: 'البَحْرَيْنُ', tally: 5 },
+          { label: 'الإِمَارَاتُ', tally: 8 }
+        ],
+        options: {
+          أ: '٢٠ سيارة',
+          ب: '٢٣ سيارة',
+          ج: '٢٦ سيارة',
+          د: '٢٧ سيارة'
+        },
+        correct: 'د',
+        praise: 'بطل حقيقي! ٣ + ١١ + ٥ + ٨ = ٢٧ سيارة بالضبط.'
+      },
+      {
+        id: 4,
+        stageIcon: '🏝️',
+        stageName: 'جزيرة الجداول والإشارات',
+        indicator: 'يحوّل جدول الإشارات إلى جدول تكراري صحيح',
+        story: 'في مقصف المدرسة سُئل الطلاب عن فاكهتهم المفضلة لتجهيز سلة الفواكه.',
+        question: 'باستعمال جدول الإشارات المجاور، أي الجداول التكرارية التالية تمثل الإجابات بشكل صحيح؟',
+        hint: 'تأكد من عدد إشارات كل فاكهة: التفاح (٩)، الموز (١٢)، البرتقال (٧)، العنب (٥)، الفراولة (٤).',
+        visualType: 'tallyTable',
+        tableTitle: 'الفاكهة المفضلة',
+        headers: ['الفاكهة', 'الإشارات'],
+        rows: [
+          { label: 'التفاح', tally: 9 },
+          { label: 'الموز', tally: 12 },
+          { label: 'البرتقال', tally: 7 },
+          { label: 'العنب', tally: 5 },
+          { label: 'الفراولة', tally: 4 }
+        ],
+        optionTables: {
+          أ: [
+            { cat: 'التفاح', count: '١٢' },
+            { cat: 'الموز', count: '٩' },
+            { cat: 'البرتقال', count: '٧' },
+            { cat: 'العنب', count: '٥' },
+            { cat: 'الفراولة', count: '٤' }
+          ],
+          ب: [
+            { cat: 'التفاح', count: '٩' },
+            { cat: 'الموز', count: '١٢' },
+            { cat: 'البرتقال', count: '٧' },
+            { cat: 'العنب', count: '٥' },
+            { cat: 'الفراولة', count: '٤' }
+          ],
+          ج: [
+            { cat: 'التفاح', count: '٩' },
+            { cat: 'الموز', count: '١٢' },
+            { cat: 'البرتقال', count: '٥' },
+            { cat: 'العنب', count: '٧' },
+            { cat: 'الفراولة', count: '٤' }
+          ],
+          د: [
+            { cat: 'التفاح', count: '٩' },
+            { cat: 'الموز', count: '١١' },
+            { cat: 'البرتقال', count: '٧' },
+            { cat: 'العنب', count: '٥' },
+            { cat: 'الفراولة', count: '٤' }
+          ]
+        },
+        options: {
+          أ: 'التفاح: ١٢ ، الموز: ٩ ، البرتقال: ٧ ، العنب: ٥ ، الفراولة: ٤',
+          ب: 'التفاح: ٩ ، الموز: ١٢ ، البرتقال: ٧ ، العنب: ٥ ، الفراولة: ٤',
+          ج: 'التفاح: ٩ ، الموز: ١٢ ، البرتقال: ٥ ، العنب: ٧ ، الفراولة: ٤',
+          د: 'التفاح: ٩ ، الموز: ١١ ، البرتقال: ٧ ، العنب: ٥ ، الفراولة: ٤'
+        },
+        correct: 'ب',
+        praise: 'إبداع! قرأت كل حزمة إشارات بدقة وربطتها بالجدول التكراري الصحيح (ب).'
+      },
+      {
+        id: 5,
+        stageIcon: '📊',
+        stageName: 'وادي الأعمدة والرموز',
+        indicator: 'يميز عناصر التمثيل بالأعمدة (العنوان، التدريج، الفئات)',
+        story: 'تصمم منى سواراً ملوناً وتريد إكمال رسم الأعمدة البيانية لخرز السوار.',
+        question: 'يبين التمثيل أدناه عدد الخرز المستعمل في صناعة السوار. أي البيانات التالية تحتاجها لإكمال التمثيل؟',
+        hint: 'انظر إلى العمود الرأسي وأسفل الأعمدة: الألوان وعنوان التمثيل موجودان، وما الذي ينقص على محور الخرز؟',
+        visualType: 'incompleteBar',
+        title: 'أَلْوَانُ الخَرَزِ فِي السُّوَارِ',
+        yAxisTitle: 'الْخَرَزُ',
+        xAxisTitle: 'اللَّوْنُ',
+        bars: [
+          { name: 'الأَزْرَقُ', value: 2, color: '#38bdf8' },
+          { name: 'الأَحْمَرُ', value: 5, color: '#ef4444' },
+          { name: 'البُرْتُقَالِيُّ', value: 1, color: '#f97316' },
+          { name: 'الأَخْضَرُ', value: 4, color: '#84cc16' }
+        ],
+        options: {
+          أ: 'ألوان السوار',
+          ب: 'تدريج التمثيل',
+          ج: 'ألوان السوار الأخير',
+          د: 'عنوان التمثيل'
+        },
+        correct: 'ب',
+        praise: 'ملاحظة ذكية جداً! تدريج التمثيل على محور الخرز هو الذي يوضح عدد الخرز في كل عمود.'
+      },
+      {
+        id: 6,
+        stageIcon: '📊',
+        stageName: 'وادي الأعمدة والرموز',
+        indicator: 'يربط التمثيل بالأعمدة بالجدول التكراري المطابق له',
+        story: 'في مسابقة الصف الثالث سُجلت درجات الطلاب في لوحة الأعمدة التالية.',
+        question: 'أي من الجداول الآتية يمثلها التمثيل بالأعمدة في الشكل المقابل؟',
+        hint: 'اقرأ ارتفاع كل عمود مقابل محور عدد الطلاب: الدرجة (٤) يقابلها ٥ طلاب، الدرجة (٦) يقابلها ٣ طلاب، الدرجة (٨) يقابلها ٦ طلاب، الدرجة (١٠) يقابلها ٤ طلاب.',
+        visualType: 'barChart',
+        title: '',
+        yLabel: 'عدد الطلاب',
+        xLabel: 'درجات الطلاب',
+        maxY: 7,
+        stepY: 1,
+        bars: [
+          { name: '١٠', value: 4, color: '#38bdf8' },
+          { name: '٨', value: 6, color: '#38bdf8' },
+          { name: '٦', value: 3, color: '#38bdf8' },
+          { name: '٤', value: 5, color: '#38bdf8' }
+        ],
+        optionHorizontalTables: {
+          أ: {
+            topLabel: 'درجات الطلاب',
+            topValues: ['٤', '٦', '٨', '١٠'],
+            bottomLabel: 'عدد الطلاب',
+            bottomValues: ['٥', '٣', '٦', '٤']
+          },
+          ب: {
+            topLabel: 'درجات الطلاب',
+            topValues: ['٥', '٣', '٦', '٤'],
+            bottomLabel: 'عدد الطلاب',
+            bottomValues: ['٤', '٦', '٨', '١٠']
+          },
+          ج: {
+            topLabel: 'درجات الطلاب',
+            topValues: ['٤', '٦', '٨', '١٠'],
+            bottomLabel: 'عدد الطلاب',
+            bottomValues: ['٥', '٦', '٣', '٤']
+          },
+          د: {
+            topLabel: 'درجات الطلاب',
+            topValues: ['٤', '٦', '٨', '١٠'],
+            bottomLabel: 'عدد الطلاب',
+            bottomValues: ['٤', '٥', '٣', '٤']
+          }
+        },
+        options: {
+          أ: 'درجات الطلاب (٤، ٦، ٨، ١٠) ← عدد الطلاب (٥، ٣، ٦، ٤)',
+          ب: 'درجات الطلاب (٥، ٣، ٦، ٤) ← عدد الطلاب (٤، ٦، ٨، ١٠)',
+          ج: 'درجات الطلاب (٤، ٦، ٨، ١٠) ← عدد الطلاب (٥، ٦، ٣، ٤)',
+          د: 'درجات الطلاب (٤، ٦، ٨، ١٠) ← عدد الطلاب (٤، ٥، ٣، ٤)'
+        },
+        correct: 'أ',
+        praise: 'ممتاز يا بطل! قرأت ارتفاعات الأعمدة بدقة وطابقتها مع الجدول (أ).'
+      },
+      {
+        id: 7,
+        stageIcon: '🔍',
+        stageName: 'قلعة قراءة التمثيلات',
+        indicator: 'يقرأ البيانات الممثلة بالأعمدة ويفسرها بإيجاد الفرق',
+        story: 'أقامت المدرسة تصويتاً رياضياً بين ثلاثة فرق (أ، ب، ج) لمعرفة الفريق الأكثر تشجيعاً.',
+        question: 'تم سؤال طلاب الصف الثالث الابتدائي عن الفرق المفضلة لديهم، وتم تمثيل النتائج في الشكل المقابل، فكم يزيد عدد الطلاب الذين يفضلون الفريق (ج) عن الفريق (ب)؟',
+        hint: 'الفريق (ج) يمثل ١٠ طلاب، والفريق (ب) يمثل ٤ طلاب. كلمة "كم يزيد" تعني الطرح: ١٠ − ٤.',
+        visualType: 'barChart',
+        title: 'الفريق المفضل',
+        yLabel: 'عدد الطلاب',
+        xLabel: 'الفريق',
+        maxY: 12,
+        bars: [
+          { name: 'أ', value: 7, color: '#38bdf8' },
+          { name: 'ب', value: 4, color: '#60a5fa' },
+          { name: 'ج', value: 10, color: '#2563eb' }
+        ],
+        options: {
+          أ: '٣ طلاب',
+          ب: '٤ طلاب',
+          ج: '٦ طلاب',
+          د: '١٤ طالباً'
+        },
+        correct: 'ج',
+        praise: 'رائع جداً! ١٠ − ٤ = ٦ طلاب زيادة لصالح الفريق (ج).'
+      },
+      {
+        id: 8,
+        stageIcon: '🔍',
+        stageName: 'قلعة قراءة التمثيلات',
+        indicator: 'يقرأ قيمة محددة من تمثيل بالأعمدة الأفقية',
+        story: 'ادّخر فيصل مصروفه خلال ٤ أشهر ووضعه في تمثيل بالأعمدة الأفقية.',
+        question: 'التمثيل بالأعمدة أدناه يمثل توفير فيصل في ٤ أشهر، كم كان توفيره في شهر ربيع الأول؟',
+        hint: 'ابحث عن صف "ربيع الأول" وانظر إلى نهاية العمود مقابِل المبلغ بالريال (يصل إلى ١٠٠).',
+        visualType: 'horizontalBar',
+        title: 'التَّوْفِيرُ',
+        yAxisLabel: 'الشَّهْرُ',
+        xAxisLabel: 'المَبْلَغُ بِالرِّيَالِ',
+        maxX: 200,
+        stepX: 100,
+        bars: [
+          { name: 'محرم', value: 50, color: '#6380b8' },
+          { name: 'صفر', value: 150, color: '#6380b8' },
+          { name: 'ربيع الأول', value: 100, color: '#6380b8' },
+          { name: 'ربيع الثاني', value: 200, color: '#6380b8' }
+        ],
+        options: {
+          أ: '٥٠ ريالاً',
+          ب: '١٠٠ ريال',
+          ج: '١٥٠ ريالاً',
+          د: '٢٠٠ ريال'
+        },
+        correct: 'ب',
+        praise: 'بطل الادخار والبيانات! وصل عمود ربيع الأول إلى ١٠٠ ريال.'
+      },
+      {
+        id: 9,
+        stageIcon: '🔍',
+        stageName: 'قلعة قراءة التمثيلات',
+        indicator: 'يقرأ التمثيل بالرموز بالاستعانة بالمفتاح',
+        story: 'في مهرجان الرياضة المدرسية سُجلت ألعاب الأطفال المفضلة بالصور.',
+        question: 'الجدول المجاور يبين اللعبة المفضلة لدى الأطفال، ما اللعبة الأكثر تفضيلاً؟',
+        hint: 'كل صورة تمثل استجابة واحدة؛ عدّ الصور أمام كل لعبة: الكرة الطائرة لديها ٦ صور وهي الأكثر عدداً.',
+        visualType: 'pictograph',
+        title: 'اللُّعْبَةُ المُفَضَّلَةُ',
+        keyText: 'المِفْتَاحُ: كُلُّ صُورَةٍ = اسْتِجَابَةً وَاحِدَةً',
+        symbol: '⚽',
+        rows: [
+          { name: 'كُرَةُ القَدَمِ', count: 4, symbol: '⚽' },
+          { name: 'كُرَةُ التِّنْسِ', count: 2, symbol: '⚪' },
+          { name: 'الكُرَةُ الطَّائِرَةُ', count: 6, symbol: '🏐' },
+          { name: 'كُرَةُ السَّلَّةِ', count: 4, symbol: '🏀' }
+        ],
+        options: {
+          أ: 'كرة القدم',
+          ب: 'كرة التنس',
+          ج: 'الكرة الطائرة',
+          د: 'كرة السلة'
+        },
+        correct: 'ج',
+        praise: 'مذهل! الكرة الطائرة حازت على ٦ استجابات وهي اللعبة الأكثر تفضيلاً.'
+      },
+      {
+        id: 10,
+        stageIcon: '👑',
+        stageName: 'قمة تفسير البيانات',
+        indicator: 'يقرأ التمثيل بالرموز عندما يمثل الرمز أكثر من واحد ويفسرها',
+        story: 'التحدي الأخير في قمة البيانات! ساعد أصدقاءك في حساب الوقت أو الرموز بدقة.',
+        question: 'يبين الجدول التالي الوقت الذي يقضيه بعض الطلاب في الدراسة، حيث يمثل كل رمز (☺) ساعتين. ما الفرق بين عدد الساعات التي يقضيها خالد عن فيصل في الدراسة؟',
+        hint: 'كل رمز ☺ = ساعتين. خالد لديه ٦ رموز (١٢ ساعة)، وفيصل لديه ٤ رموز (٨ ساعات). اطرح: ١٢ − ٨.',
+        visualType: 'pictograph',
+        title: 'الوقت الذي يُقضى في الدراسة',
+        keyText: 'المفتاح: كل ☺ = ساعتان',
+        symbol: '☺',
+        rows: [
+          { name: 'خالد', count: 6 },
+          { name: 'فيصل', count: 4 },
+          { name: 'فهد', count: 4 }
+        ],
+        options: {
+          أ: 'ساعتان',
+          ب: '٣ ساعات',
+          ج: '٤ ساعات',
+          د: '٦ ساعات'
+        },
+        correct: 'ج',
+        praise: 'ألف مبروك يا بطل القمة! ١٢ ساعة − ٨ ساعات = ٤ ساعات فرق.'
+      },
+      {
+        id: 11,
+        stageIcon: '👑',
+        stageName: 'قمة تفسير البيانات',
+        indicator: 'يقرأ التمثيل بالرموز ويحدد تكرار فئة محددة بدقة',
+        story: 'جمعت المعلمة آراء الأطفال حول الفاكهة المفضلة في الركن الغذائي ومثلتها بالصور.',
+        question: 'الجدول المجاور يبين أصناف الفواكه المفضلة لدى الأطفال، كم طفلاً يفضل البرتقال؟',
+        hint: 'انظر إلى صف "البرتقال" واجمع عدد الصور؛ كل صورة تمثل استجابة واحدة، وعدد صور البرتقال هو ٥.',
+        visualType: 'pictograph',
+        gridStyle: 'fruitGrid',
+        totalSlots: 8,
+        title: 'الفَاكِهَةُ المُفَضَّلَةُ',
+        keyText: 'المِفْتَاحُ: كُلُّ صُورَةٍ = اسْتِجَابَةً وَاحِدَةً',
+        symbol: '🍊',
+        rows: [
+          { name: 'التُّفَّاحُ', count: 6, symbol: '🍎' },
+          { name: 'البُرْتُقَالُ', count: 5, symbol: '🍊' },
+          { name: 'المَوْزُ', count: 7, symbol: '🍌' }
+        ],
+        options: {
+          أ: '٣',
+          ب: '٤',
+          ج: '٥',
+          د: '٦'
+        },
+        correct: 'ج',
+        praise: 'أحسنت! عدد الأطفال الذين يفضلون البرتقال هو ٥ أطفال.'
+      },
+      {
+        id: 12,
+        stageIcon: '👑',
+        stageName: 'قمة تفسير البيانات',
+        indicator: 'يكمل التمثيل بالرموز عندما يمثل الرمز أكثر من واحد بما في ذلك نصف الرمز',
+        story: 'يسجل محمد مبيعات القمصان في متجره الصغير خلال ثلاثة أيام مستعملاً مفتاح الرموز.',
+        question: 'إذا باع محمد ١٨ قميصاً في اليوم الثالث، فأي مما يلي يكمل الجدول التالي؟',
+        hint: 'المفتاح: كل قميص كامل = ٤ قمصان، ونصف القميص = قميصان. ١٨ = (٤ × ٤) + ٢، أي ٤ قمصان كاملة ونصف قميص.',
+        visualType: 'pictograph',
+        gridStyle: 'shirtsTable',
+        title: 'عدد القمصان التي باعها محمد خلال ثلاثة أيام',
+        keyText: 'المفتاح: 👕 = ٤ قمصان',
+        symbol: '👕',
+        rows: [
+          { name: 'اليوم الأول', count: 4, symbol: '👕' },
+          { name: 'اليوم الثاني', count: 2.5, symbol: '👕' },
+          { name: 'اليوم الثالث', count: 0, placeholderText: '', symbol: '👕' }
+        ],
+        optionSymbols: {
+          أ: { count: 3.5, symbol: '👕' },
+          ب: { count: 4, symbol: '👕' },
+          ج: { count: 4.5, symbol: '👕' },
+          د: { count: 5, symbol: '👕' }
+        },
+        options: {
+          أ: '٣ قمصان كاملة ونصف قميص (١٤ قميصاً)',
+          ب: '٤ قمصان كاملة (١٦ قميصاً)',
+          ج: '٤ قمصان كاملة ونصف قميص (١٨ قميصاً)',
+          د: '٥ قمصان كاملة (٢٠ قميصاً)'
+        },
+        correct: 'ج',
+        praise: 'رائع جداً! ٤ قمصان كاملة (١٦) + نصف قميص (٢) = ١٨ قميصاً في اليوم الثالث.'
+      },
+      {
+        id: 13,
+        stageIcon: '👑',
+        stageName: 'قمة تفسير البيانات',
+        indicator: 'يمثل البيانات بالنقاط على خط الأعداد بدقة',
+        story: 'سجّل أصدقاء الصف الزمن المستغرق للعودة من المدرسة إلى البيت بالدقائق لمعرفة توزيعها.',
+        question: 'التمثيل بالنقاط المناسب للجدول التالي هو:',
+        hint: 'عدّ عدد الطلاب لكل زمن: ١٠ دقائق (٣ طلاب: سعد، راشد، محمد)، ١٥ دقيقة (طالب واحد: علي)، ٢٠ دقيقة (طالبان: ياسر، عاصم)، ٤٠ دقيقة (طالب واحد: وائل).',
+        visualType: 'horizontalDataTable',
+        tableTitle: 'الزمن بالدقائق للعودة من المدرسة للبيت',
+        topHeader: 'الطالب',
+        bottomHeader: 'الزمن بالدقائق للعودة من المدرسة للبيت',
+        columns: [
+          { name: 'سعد', value: '١٠' },
+          { name: 'علي', value: '١٥' },
+          { name: 'راشد', value: '١٠' },
+          { name: 'ياسر', value: '٢٠' },
+          { name: 'محمد', value: '١٠' },
+          { name: 'عاصم', value: '٢٠' },
+          { name: 'وائل', value: '٤٠' }
+        ],
+        optionDotPlots: {
+          أ: {
+            title: 'العودة من المدرسة للبيت',
+            xLabel: 'الزمن بالدقائق',
+            ticks: ['١٠', '١٥', '٢٠', '٤٠'],
+            counts: [3, 1, 2, 1]
+          },
+          ب: {
+            title: 'العودة من المدرسة للبيت',
+            xLabel: 'الزمن بالدقائق',
+            ticks: ['١٠', '١٥', '٢٠', '٤٠'],
+            counts: [2, 2, 2, 1]
+          },
+          ج: {
+            title: 'العودة من المدرسة للبيت',
+            xLabel: 'الزمن بالدقائق',
+            ticks: ['١٠', '١٥', '٢٠', '٤٠'],
+            counts: [3, 2, 1, 1]
+          },
+          د: {
+            title: 'العودة من المدرسة للبيت',
+            xLabel: 'الزمن بالدقائق',
+            ticks: ['١٠', '١٥', '٢٠', '٤٠'],
+            counts: [2, 3, 2, 0]
+          }
+        },
+        options: {
+          أ: '٣ نقاط عند ١٠، نقطة عند ١٥، نقطتان عند ٢٠، نقطة عند ٤٠',
+          ب: 'نقطتان عند ١٠، نقطتان عند ١٥، نقطتان عند ٢٠، نقطة عند ٤٠',
+          ج: '٣ نقاط عند ١٠، نقطتان عند ١٥، نقطة عند ٢٠، نقطة عند ٤٠',
+          د: 'نقطتان عند ١٠، ٣ نقاط عند ١٥، نقطتان عند ٢٠، لا توجد نقاط عند ٤٠'
+        },
+        correct: 'أ',
+        praise: 'ممتاز! التمثيل بالنقاط في (أ) يوضح ٣ نقاط عند ١٠، ونقطة عند ١٥، ونقطتين عند ٢٠، ونقطة عند ٤٠.'
+      },
+      {
+        id: 14,
+        stageIcon: '👑',
+        stageName: 'قمة تفسير البيانات',
+        indicator: 'يقرأ التمثيل بالرموز ويحسب قيمة فئة بالاستعانة بفئة معلومة',
+        story: 'تعرض إحدى دور السينما أنواعاً مختلفة من الأفلام وممثلة برموز كلاكيت السينما.',
+        question: 'الجدول التالي يوضح عدد الأفلام التي تعرضها إحدى دور السينما. إذا كان عدد الأفلام الوثائقية ٢٠، فكم عدد أفلام الترفيه؟',
+        hint: 'الأفلام الوثائقية لها ٥ رموز وتساوي ٢٠ فيلماً، إذن كل رمز = ٢٠ ÷ ٥ = ٤ أفلام. أفلام الترفيه لها رمزان: ٢ × ٤ = ٨ أفلام.',
+        visualType: 'pictograph',
+        gridStyle: 'cinemaTable',
+        title: 'أفلام دار السينما',
+        keyText: 'كل ٥ رموز وثائقية = ٢٠ فيلماً (الرمز الواحد = ٤ أفلام)',
+        symbol: '🎬',
+        rows: [
+          { name: 'وثائقي', count: 5, symbol: '🎬' },
+          { name: 'خيال علمي', count: 3, symbol: '🎬' },
+          { name: 'ترفيه', count: 2, symbol: '🎬' }
+        ],
+        options: {
+          أ: '٢',
+          ب: '٤',
+          ج: '٦',
+          د: '٨'
+        },
+        correct: 'د',
+        praise: 'رائع جداً! قيمة الرمز الواحد ٤ أفلام، وبما أن الترفيه له رمزان فعدده ٢ × ٤ = ٨ أفلام.'
+      },
+      {
+        id: 15,
+        stageIcon: '👑',
+        stageName: 'قمة تفسير البيانات',
+        indicator: 'يحدد عدد الرموز اللازمة لتمثيل كمية معينة باستعمال المفتاح',
+        story: 'تجهّز مجموعة أصدقاء لوحة أزهار ملونة وتحتاج إلى معرفة عدد الرموز المناسبة.',
+        question: 'يبين مفتاح التمثيل بالرموز أن كل رمز زهرة يمثل ١٠ أزهار. كم رمزاً نحتاج لتمثيل ٤٠ زهرة؟',
+        hint: 'اقسم العدد الكلي للأزهار على قيمة الرمز الواحد: ٤٠ ÷ ١٠ = ٤ رموز.',
+        visualType: 'keyBadgeCard',
+        title: 'مفتاح التمثيل بالرموز للأزهار',
+        keySymbol: '❀',
+        keyValueText: 'كل رمز زهرة = ١٠ أزهار',
+        targetValueText: 'المطلوب تمثيله: ٤٠ زهرة',
+        options: {
+          أ: '٢',
+          ب: '٤',
+          ج: '٦',
+          د: '٨'
+        },
+        correct: 'ب',
+        praise: 'إجابة موفقة! ٤٠ ÷ ١٠ = ٤ رموز من الأزهار.'
+      },
+      {
+        id: 16,
+        stageIcon: '👑',
+        stageName: 'قمة تفسير البيانات',
+        indicator: 'يمثل البيانات من جدول تكراري بالأعمدة الرأسية المطابقة له',
+        story: 'سجلت المعلمة الفصول الأربعة المفضلة لدى طلاب الصف الثالث لتختار التمثيل بالأعمدة الصحيح.',
+        question: 'الجدول التالي يمثل عدد الطلاب حسب الفصل المفضل لكل طالب. ما التمثيل بالأعمدة الذي يمثل البيانات بالجدول؟',
+        hint: 'تأكد من قيمة كل فصل: الصيف = ١٠، الربيع = ١٢، الشتاء = ١٤، الخريف = ٧.',
+        visualType: 'seasonFrequencyTable',
+        tableTitle: 'الفصل المفضل',
+        rows: [
+          { season: 'الصيف', students: '١٠' },
+          { season: 'الربيع', students: '١٢' },
+          { season: 'الشتاء', students: '١٤' },
+          { season: 'الخريف', students: '٧' }
+        ],
+        optionSeasonCharts: {
+          أ: {
+            title: 'الفصل المفضل عند الطلاب',
+            values: [10, 12, 7, 14]
+          },
+          ب: {
+            title: 'الفصل المفضل عند الطلاب',
+            values: [10, 12, 14, 7]
+          },
+          ج: {
+            title: 'الفصل المفضل عند الطلاب',
+            values: [12, 10, 14, 7]
+          },
+          د: {
+            title: 'الفصل المفضل عند الطلاب',
+            values: [10, 14, 12, 7]
+          }
+        },
+        options: {
+          أ: 'الصيف: ١٠، الربيع: ١٢، الشتاء: ٧، الخريف: ١٤',
+          ب: 'الصيف: ١٠، الربيع: ١٢، الشتاء: ١٤، الخريف: ٧',
+          ج: 'الصيف: ١٢، الربيع: ١٠، الشتاء: ١٤، الخريف: ٧',
+          د: 'الصيف: ١٠، الربيع: ١٤، الشتاء: ١٢، الخريف: ٧'
+        },
+        correct: 'ب',
+        praise: 'ممتاز يا بطل! الأعمدة في (ب) تطابق الجدول تماماً: الصيف ١٠، الربيع ١٢، الشتاء ١٤، الخريف ٧.'
+      }
+    ];
+
+    // حالة اللعبة التفاعلية
+    const state = {
+      playerName: '',
+      currentIndex: 0,
+      score: 0,
+      streak: 0,
+      maxStreak: 0,
+      // لكل سؤال: { shaded: 'أ'|'ب'|'ج'|'د'|null, checked: boolean, isCorrect: boolean|null, hintUsed: boolean }
+      answers: ADVENTURE_QUESTIONS.map(() => ({
+        shaded: null,
+        checked: false,
+        isCorrect: null,
+        hintUsed: false
+      }))
+    };
+
+    const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د'];
+
+    // تحويل الأرقام إلى عربية مشرقية لوضوح الطلاب في الصف الثالث
+    function toArabicDigits(num) {
+      return String(num).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+    }
+
+    // بناء حزم الإشارات (كل 5 إشارات حزمة مشطوبة)
+    function renderTallyMarks(count) {
+      const groups = Math.floor(count / 5);
+      const remainder = count % 5;
+      let html = '<div class="inline-flex items-center justify-center gap-2.5 flex-wrap">';
+
+      for (let g = 0; g < groups; g++) {
+        html += `
+          <svg class="w-10 h-7 text-sky-700" viewBox="0 0 44 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="7" y1="5" x2="7" y2="25"></line>
+            <line x1="15" y1="5" x2="15" y2="25"></line>
+            <line x1="23" y1="5" x2="23" y2="25"></line>
+            <line x1="31" y1="5" x2="31" y2="25"></line>
+            <line x1="3" y1="22" x2="36" y2="8" stroke="#ef4444" stroke-width="2.2"></line>
+          </svg>
+        `;
+      }
+
+      if (remainder > 0) {
+        html += `<svg class="w-${Math.max(5, remainder * 2.5)} h-7 text-sky-700" viewBox="0 0 ${remainder * 9 + 6} 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">`;
+        for (let r = 0; r < remainder; r++) {
+          const x = 6 + r * 9;
+          html += `<line x1="${x}" y1="5" x2="${x}" y2="25"></line>`;
+        }
+        html += `</svg>`;
+      }
+
+      html += '</div>';
+      return html;
+    }
+
+    // رسم رمز التمثيل بالصور مع دعم الرمز الكامل ونصف الرمز وتلوين القمصان بالأزرق
+    function renderSymbolUnit(symbolChar, isHalf = false) {
+      const isBlueShirt = symbolChar === '👕';
+      const shirtStyle = isBlueShirt
+        ? 'filter: hue-rotate(192deg) saturate(1.9) brightness(0.95);'
+        : '';
+
+      if (!isHalf) {
+        return `<span class="select-none inline-block leading-none" style="${shirtStyle}">${symbolChar}</span>`;
+      }
+      return `
+        <span class="relative inline-block w-[1.1em] h-[1.1em] overflow-hidden align-middle select-none" title="نصف رمز">
+          <span class="block leading-none" style="${shirtStyle}">${symbolChar}</span>
+          <span class="absolute top-0 bottom-0 left-[52%] right-0 bg-white/90 border-l border-dashed border-sky-700"></span>
+        </span>
+      `;
+    }
+
+    // رسم مجموعة رموز لعدد صحيح أو كسري (مثل 4.5 = أربعة رموز ونصف)
+    function renderSymbolSequence(count, symbolChar) {
+      const fullCount = Math.floor(count);
+      const hasHalf = (count - fullCount) >= 0.4;
+      let out = '';
+      for (let i = 0; i < fullCount; i++) {
+        out += renderSymbolUnit(symbolChar, false);
+      }
+      if (hasHalf) {
+        out += renderSymbolUnit(symbolChar, true);
+      }
+      return out;
+    }
+
+    // رسم مخطط نقاط مصغر داخل بطاقات الاختيارات (للسؤال ١٣)
+    function renderDotPlotOption(plot) {
+      const maxStack = Math.max(1, ...plot.counts);
+      return `
+        <div class="bg-white rounded-xl p-2.5 border border-sky-200 text-center">
+          <div class="text-[11px] font-black text-sky-950 mb-1.5 bg-sky-100/80 py-0.5 rounded-md">${plot.title}</div>
+          <div class="flex items-end justify-around gap-2 min-h-[58px] px-2 pt-1 border-b-2 border-slate-800 relative" dir="ltr">
+            ${plot.counts.map((cnt, idx) => {
+              const dots = [];
+              for (let i = 0; i < cnt; i++) {
+                dots.push(`<span class="text-xs sm:text-sm font-black text-slate-900 leading-none">×</span>`);
+              }
+              return `
+                <div class="flex flex-col-reverse items-center justify-start gap-0.5 min-h-[48px]">
+                  ${dots.join('')}
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="flex items-center justify-around gap-2 px-2 mt-1 text-[11px] font-black text-slate-800" dir="ltr">
+            ${plot.ticks.map(t => `<span>${t}</span>`).join('')}
+          </div>
+          <div class="text-[10px] font-extrabold text-slate-600 mt-1 bg-sky-50 py-0.5 rounded">${plot.xLabel}</div>
+        </div>
+      `;
+    }
+
+    // رسم أعمدة الفصول الأربعة المصغرة داخل بطاقات الاختيارات (للسؤال ١٦)
+    function renderSeasonBarOption(chart) {
+      const seasons = ['الصيف', 'الربيع', 'الشتاء', 'الخريف'];
+      const maxVal = 14;
+      return `
+        <div class="bg-white rounded-xl p-2.5 border border-sky-200 text-center">
+          <div class="flex items-center justify-between text-[10px] font-black text-slate-700 mb-1">
+            <span>${chart.title}</span>
+            <span class="text-sky-700">■ عدد الطلاب</span>
+          </div>
+          <div class="flex items-stretch gap-1.5" dir="ltr">
+            <div class="flex flex-col justify-between text-[9px] font-extrabold text-slate-600 h-24 w-4">
+              <span>١٤</span>
+              <span>١٠</span>
+              <span>٥</span>
+              <span>٠</span>
+            </div>
+            <div class="flex-1 h-24 border-l border-b border-slate-700 px-1.5 flex items-end justify-around gap-1.5 bg-sky-50/30">
+              ${chart.values.map((val, idx) => {
+                const hPct = Math.max(8, Math.min(100, (val / maxVal) * 100));
+                return `
+                  <div class="flex flex-col items-center h-full justify-end flex-1 max-w-[34px]">
+                    <span class="text-[9px] font-black text-sky-900 mb-0.5">${toArabicDigits(val)}</span>
+                    <div class="w-full bg-sky-500 border border-sky-700 rounded-t-xs" style="height: ${hPct}%;"></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+          <div class="flex items-center justify-around gap-1.5 mr-5 mt-1 text-[10px] font-black text-slate-800" dir="rtl">
+            ${seasons.map(s => `<span class="flex-1 text-center">${s}</span>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // بناء الوسيلة البصرية لكل سؤال
+    function renderVisual(q) {
+      if (q.visualType === 'rawList') {
+        const badgeColors = {
+          'الأحمر': 'bg-rose-100 text-rose-800 border-rose-200',
+          'الأزرق': 'bg-sky-100 text-sky-800 border-sky-200',
+          'الأخضر': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+          'الأصفر': 'bg-amber-100 text-amber-800 border-amber-200'
+        };
+        return `
+          <div class="text-xs font-extrabold text-slate-600 mb-2.5">📋 إجابات الأصدقاء المسجلة:</div>
+          <div class="flex flex-wrap gap-2">
+            ${q.rawItems.map((item, idx) => `
+              <span class="px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-extrabold ${badgeColors[item] || 'bg-slate-100 text-slate-700 border-slate-200'}">
+                ${toArabicDigits(idx + 1)}. ${item}
+              </span>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      if (q.visualType === 'tallyTable') {
+        return `
+          <div class="text-center font-black text-sky-900 text-sm sm:text-base mb-2.5">${q.tableTitle}</div>
+          <table class="math-table w-full max-w-md mx-auto rounded-xl overflow-hidden bg-white text-xs sm:text-sm">
+            <thead>
+              <tr>
+                <th>${q.headers[0]}</th>
+                <th>${q.headers[1]}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${q.rows.map(row => `
+                <tr>
+                  <td class="text-slate-800">${row.label}</td>
+                  <td>${renderTallyMarks(row.tally)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      if (q.visualType === 'incompleteBar') {
+        return `
+          <div class="max-w-lg mx-auto bg-gradient-to-b from-emerald-100/70 to-emerald-50/70 rounded-2xl p-4 border-2 border-emerald-500/80 shadow-xs">
+            <div class="text-center font-black text-slate-900 text-sm sm:text-base mb-3">${q.title}</div>
+            <div class="bg-white rounded-xl p-3 border border-slate-300">
+              <div class="flex items-stretch gap-2" dir="ltr">
+                <div class="flex items-center justify-center text-xs font-black text-slate-800 select-none px-1">
+                  <span class="[writing-mode:vertical-rl]">${q.yAxisTitle || 'الخرز'}</span>
+                </div>
+                <div class="relative flex-1 h-44 border-l-2 border-b-2 border-slate-800 px-2 pt-4 flex items-end justify-around gap-2 bg-white">
+                  <!-- سهم المحور الرأسي للأعلى على اليسار -->
+                  <span class="absolute -top-2.5 -left-[7px] text-xs font-black text-slate-800 leading-none">▲</span>
+                  <!-- سهم المحور الأفقي على اليمين -->
+                  <span class="absolute -bottom-[7px] -right-2 text-xs font-black text-slate-800 leading-none">▶</span>
+                  ${q.bars.map(b => `
+                    <div class="flex flex-col items-center h-full justify-end flex-1 max-w-[68px]">
+                      <div class="w-full border border-slate-800 transition-all" style="height: ${(b.value / 7) * 100}%; background-color: ${b.color};"></div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+              <!-- تسمية كل لون مباشرة تحت عموده من اليمين إلى اليسار -->
+              <div class="flex items-start justify-around gap-2 mr-7 mt-2 text-[10px] sm:text-xs font-extrabold text-slate-800" dir="rtl">
+                ${q.bars.map(b => `<span class="text-center leading-tight flex-1 max-w-[68px] break-words">${b.name}</span>`).join('')}
+              </div>
+              <div class="text-center text-xs font-black text-slate-700 mt-2 mr-7">${q.xAxisTitle || 'اللون'}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (q.visualType === 'barChart') {
+        const step = q.stepY || 2;
+        const ticks = [];
+        for (let v = q.maxY; v >= 0; v -= step) {
+          ticks.push(v);
+        }
+        const totalIntervals = Math.max(1, ticks.length - 1);
+        const intervalPct = 100 / totalIntervals;
+        return `
+          <div class="max-w-lg mx-auto bg-white rounded-2xl p-4 border border-slate-200">
+            ${q.title ? `<div class="text-center font-black text-sky-950 text-sm sm:text-base mb-3">${q.title}</div>` : ''}
+            <div class="flex items-stretch gap-2" dir="ltr">
+              <div class="flex items-center justify-center text-xs font-black text-slate-800 select-none px-0.5">
+                <span class="[writing-mode:vertical-rl]">${q.yLabel}</span>
+              </div>
+              <div class="relative flex flex-col justify-between text-[11px] font-extrabold text-slate-700 h-44 w-5 text-center select-none">
+                ${ticks.map(t => `<span class="leading-none">${toArabicDigits(t)}</span>`).join('')}
+              </div>
+              <div
+                class="relative flex-1 h-44 border-l-2 border-b-2 border-slate-800 px-3 flex flex-row-reverse items-end justify-around gap-4"
+                style="background-image: repeating-linear-gradient(to top, #cbd5e1 0px, #cbd5e1 1px, transparent 1px, transparent ${intervalPct}%);"
+              >
+                <!-- سهم المحور الرأسي للأعلى على اليسار -->
+                <span class="absolute -top-2.5 -left-[7px] text-xs font-black text-slate-800 leading-none">▲</span>
+                <!-- سهم المحور الأفقي على اليمين -->
+                <span class="absolute -bottom-[7px] -right-2 text-xs font-black text-slate-800 leading-none">▶</span>
+                ${q.bars.map(b => {
+                  const pct = Math.min(100, (b.value / q.maxY) * 100);
+                  return `
+                    <div class="flex flex-col items-center h-full justify-end flex-1 max-w-[64px]">
+                      <div
+                        class="w-full border border-slate-800 shadow-2xs transition-all duration-500"
+                        style="height: ${pct}%; background-color: ${b.color};"
+                        title="${q.xLabel} ${b.name}: ${toArabicDigits(b.value)}"
+                      ></div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            <!-- أرقام الدرجات تحت كل عمود مباشرة (من اليسار إلى اليمين: ٤، ٦، ٨، ١٠) -->
+            <div class="flex items-center justify-around gap-4 mr-7 ml-3 mt-2.5 text-xs sm:text-sm font-black text-slate-800" dir="ltr">
+              ${[...q.bars].reverse().map(b => `<span class="flex-1 max-w-[64px] text-center">${toArabicDigits(b.name)}</span>`).join('')}
+            </div>
+            <div class="text-center text-xs font-extrabold text-slate-700 mt-2 mr-7 ml-3">
+              ${q.xLabel}
+            </div>
+          </div>
+        `;
+      }
+
+      if (q.visualType === 'horizontalBar') {
+        return `
+          <div class="max-w-xl mx-auto bg-gradient-to-b from-sky-100/70 to-sky-50/70 rounded-2xl p-4 border-2 border-slate-700 shadow-xs">
+            <div class="text-center font-black text-slate-900 text-sm sm:text-base mb-3">${q.title}</div>
+            <div class="bg-white rounded-xl p-3 sm:p-4 border border-slate-800" dir="ltr">
+              <div class="flex items-stretch gap-2">
+                <!-- تسمية المحور الرأسي على اليسار -->
+                <div class="flex items-center justify-center text-xs sm:text-sm font-black text-slate-900 select-none px-1 shrink-0">
+                  <span class="[writing-mode:vertical-rl]">${q.yAxisLabel || 'الشهر'}</span>
+                </div>
+
+                <!-- المحور الرأسي الأيسر، أسماء الأشهر من الأسفل للأعلى، والأشرطة الممتدة من اليسار لليمين -->
+                <div class="flex-1 flex flex-col">
+                  <div class="relative flex-1 border-l-2 border-b-2 border-slate-900 bg-white">
+                    <!-- سهم المحور الرأسي للأعلى على اليسار -->
+                    <span class="absolute -top-2.5 -left-[7px] text-xs font-black text-slate-900 leading-none">▲</span>
+                    <!-- سهم المحور الأفقي لليمين في الأسفل -->
+                    <span class="absolute -bottom-[7px] -right-2 text-xs font-black text-slate-900 leading-none">▶</span>
+
+                    ${[...q.bars].reverse().map(b => {
+                      const pct = Math.min(100, (b.value / q.maxX) * 100);
+                      return `
+                        <div class="grid grid-cols-12 items-stretch min-h-[44px] border-b border-slate-800 last:border-b-0">
+                          <div class="col-span-4 px-2 py-1.5 flex items-center justify-center text-xs sm:text-sm font-black text-slate-900 bg-slate-50/70 border-r-2 border-slate-900 text-center leading-snug" dir="rtl">
+                            ${b.name}
+                          </div>
+                          <div class="col-span-8 relative flex items-center justify-start bg-white">
+                            <div
+                              class="h-full transition-all duration-500 border-r border-slate-900"
+                              style="width: ${pct}%; background-color: ${b.color};"
+                              title="${b.name}: ${toArabicDigits(b.value)}"
+                            ></div>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+
+                  <!-- تدريج المحور الأفقي: ٠ عند بداية الأشرطة، ١٠٠ عند منتصفها، و٢٠٠ عند نهايتها -->
+                  <div class="grid grid-cols-12 items-center mt-2" dir="ltr">
+                    <div class="col-span-4"></div>
+                    <div class="col-span-8 relative h-5 text-xs sm:text-sm font-black text-slate-900">
+                      <span class="absolute left-0 -translate-x-1/2">${toArabicDigits(0)}</span>
+                      <span class="absolute left-1/2 -translate-x-1/2">${toArabicDigits(100)}</span>
+                      <span class="absolute left-full -translate-x-1/2">${toArabicDigits(200)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- عنوان المحور الأفقي -->
+              <div class="text-center text-xs sm:text-sm font-black text-slate-900 mt-2" dir="rtl">
+                ${q.xAxisLabel || 'المبلغ بالريال'}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (q.visualType === 'pictograph') {
+        if (q.gridStyle === 'fruitGrid') {
+          const slots = q.totalSlots || 8;
+          return `
+            <div class="max-w-xl mx-auto bg-gradient-to-b from-slate-100 to-white rounded-2xl p-4 border-2 border-slate-700 shadow-xs">
+              <div class="text-center font-black text-slate-900 text-base sm:text-lg mb-3">${q.title}</div>
+              <div class="border-2 border-slate-800 bg-white overflow-x-auto">
+                <table class="w-full border-collapse text-center">
+                  <tbody>
+                    ${q.rows.map(r => {
+                      const sym = r.symbol || q.symbol;
+                      const emptyCount = Math.max(0, slots - r.count);
+                      const cells = [];
+                      for (let i = 0; i < emptyCount; i++) {
+                        cells.push(`<td class="border border-slate-700 w-9 sm:w-11 h-10 sm:h-11 bg-white"></td>`);
+                      }
+                      for (let i = 0; i < r.count; i++) {
+                        cells.push(`<td class="border border-slate-700 w-9 sm:w-11 h-10 sm:h-11 bg-white text-lg sm:text-xl leading-none">${sym}</td>`);
+                      }
+                      return `
+                        <tr>
+                          ${cells.join('')}
+                          <td class="border border-slate-700 px-3 py-1.5 bg-slate-100/90 font-black text-slate-900 text-xs sm:text-sm whitespace-nowrap">
+                            ${r.name} <span class="text-base sm:text-lg mr-1">${sym}</span>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+              <div class="mt-3 flex justify-center">
+                <div class="inline-block border-2 border-slate-800 bg-white px-4 py-1.5 text-xs sm:text-sm font-black text-slate-900">
+                  ${q.keyText}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (q.gridStyle === 'shirtsTable') {
+          return `
+            <div class="max-w-xl mx-auto bg-white rounded-2xl p-4 border-2 border-rose-200/80 shadow-xs">
+              <div class="text-center font-black text-slate-900 text-sm sm:text-base pb-2.5 border-b border-rose-200">${q.title}</div>
+              <div class="divide-y divide-rose-200/80">
+                ${q.rows.map((r, idx) => {
+                  const rowBg = idx % 2 === 0 ? 'bg-rose-50/60' : 'bg-white';
+                  return `
+                    <div class="grid grid-cols-12 items-center min-h-[48px] ${rowBg}">
+                      <div class="col-span-7 px-3 py-2 flex items-center justify-center gap-1.5 text-2xl sm:text-3xl leading-none border-r border-rose-200/80" dir="ltr">
+                        ${r.placeholderText
+                          ? `<span class="text-xs font-bold text-slate-400">${r.placeholderText}</span>`
+                          : renderSymbolSequence(r.count, r.symbol || q.symbol)}
+                      </div>
+                      <div class="col-span-5 px-3 py-2 text-center font-black text-slate-900 text-xs sm:text-sm">
+                        ${r.name}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+                <div class="py-2.5 px-3 bg-white flex items-center justify-center gap-2 text-xs sm:text-sm font-black text-slate-900">
+                  <span>المفتاح</span>
+                  ${renderSymbolUnit(q.symbol, false)}
+                  <span>= ٤ قمصان</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (q.gridStyle === 'cinemaTable') {
+          return `
+            <div class="max-w-lg mx-auto bg-white rounded-2xl p-4 border-2 border-slate-700 shadow-xs">
+              <div class="text-center font-black text-slate-900 text-sm sm:text-base mb-2.5">${q.title}</div>
+              <table class="math-table w-full rounded-xl overflow-hidden bg-white text-xs sm:text-sm">
+                <thead>
+                  <tr>
+                    <th>نوع الفلم</th>
+                    <th>عدد الأفلام</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${q.rows.map(r => `
+                    <tr>
+                      <td class="text-slate-900 font-black">${r.name}</td>
+                      <td class="text-2xl leading-none">${renderSymbolSequence(r.count, r.symbol || q.symbol)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+              <div class="mt-2.5 text-center text-xs font-extrabold text-indigo-900 bg-indigo-50 border border-indigo-200 rounded-xl py-1.5 px-3">
+                ${q.keyText}
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="max-w-lg mx-auto bg-white rounded-2xl p-4 border border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="font-black text-sky-950 text-sm sm:text-base">${q.title}</span>
+              <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">
+                ${q.keyText}
+              </span>
+            </div>
+            <div class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+              ${q.rows.map(r => `
+                <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-white even:bg-slate-50/70">
+                  <span class="font-extrabold text-slate-800 text-xs sm:text-sm">${r.name}</span>
+                  <div class="flex items-center gap-1.5 flex-wrap justify-end text-lg sm:text-xl leading-none">
+                    ${r.placeholderText
+                      ? `<span class="px-3 py-1 rounded-lg bg-amber-50 border border-dashed border-amber-400 text-amber-800 text-xs font-black">${r.placeholderText}</span>`
+                      : renderSymbolSequence(r.count, r.symbol || q.symbol)}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (q.visualType === 'horizontalDataTable') {
+        return `
+          <div class="max-w-2xl mx-auto bg-white rounded-2xl p-3 sm:p-4 border-2 border-slate-700 shadow-xs overflow-x-auto">
+            <div class="text-center font-black text-sky-950 text-sm sm:text-base mb-2.5">${q.tableTitle}</div>
+            <table class="math-table w-full text-xs sm:text-sm bg-white">
+              <tbody>
+                <tr>
+                  <th class="whitespace-nowrap">${q.topHeader}</th>
+                  ${q.columns.map(c => `<td class="text-slate-900 font-extrabold">${c.name}</td>`).join('')}
+                </tr>
+                <tr>
+                  <th class="whitespace-nowrap">${q.bottomHeader}</th>
+                  ${q.columns.map(c => `<td class="text-sky-900 font-black">${c.value}</td>`).join('')}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (q.visualType === 'keyBadgeCard') {
+        return `
+          <div class="max-w-md mx-auto bg-white rounded-2xl p-4 border-2 border-sky-200 text-center space-y-2.5 shadow-2xs">
+            <div class="text-xs sm:text-sm font-black text-sky-900">${q.title}</div>
+            <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-sky-50 border border-sky-300 text-base sm:text-lg font-black text-slate-900">
+              <span class="text-2xl text-sky-600">${q.keySymbol}</span>
+              <span>${q.keyValueText}</span>
+            </div>
+            <div class="text-xs sm:text-sm font-extrabold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl py-1.5 px-3 inline-block">
+              ${q.targetValueText}
+            </div>
+          </div>
+        `;
+      }
+
+      if (q.visualType === 'seasonFrequencyTable') {
+        return `
+          <div class="max-w-md mx-auto bg-white rounded-2xl p-4 border-2 border-slate-700 shadow-xs">
+            <div class="text-center font-black text-slate-900 text-sm sm:text-base mb-2.5 bg-emerald-100/80 py-1.5 rounded-xl border border-emerald-200">
+              ${q.tableTitle}
+            </div>
+            <table class="math-table w-full text-xs sm:text-sm bg-white">
+              <thead>
+                <tr>
+                  <th>الفصول</th>
+                  <th>عدد الطلاب</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${q.rows.map(r => `
+                  <tr>
+                    <td class="text-slate-900 font-black">${r.season}</td>
+                    <td class="text-sky-900 font-black">${r.students}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      return '';
+    }
+
+    // قصاصات احتفال خفيفة عند الإجابة الصحيحة أو إتمام المغامرة
+    function spawnConfetti(count = 24) {
+      const layer = document.getElementById('confettiLayer');
+      const colors = ['#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#f43f5e'];
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDuration = `${1.4 + Math.random() * 1.2}s`;
+        piece.style.animationDelay = `${Math.random() * 0.25}s`;
+        layer.appendChild(piece);
+        setTimeout(() => piece.remove(), 2900);
+      }
+    }
+
+    // تحديث العدادات العلوية
+    function updateHeaderStats() {
+      document.getElementById('scoreDisplay').textContent = toArabicDigits(state.score);
+      document.getElementById('streakDisplay').textContent = toArabicDigits(state.streak);
+      document.getElementById('progressCounterDisplay').textContent =
+        `${toArabicDigits(state.currentIndex + 1)} / ${toArabicDigits(ADVENTURE_QUESTIONS.length)}`;
+      const pct = ((state.currentIndex + 1) / ADVENTURE_QUESTIONS.length) * 100;
+      document.getElementById('topProgressBar').style.width = `${pct}%`;
+    }
+
+    // بناء شريط التنقل السريع للأسئلة
+    function renderQuestionNavDots() {
+      const nav = document.getElementById('questionNavDots');
+      nav.innerHTML = '';
+      ADVENTURE_QUESTIONS.forEach((q, idx) => {
+        const ans = state.answers[idx];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = toArabicDigits(idx + 1);
+        let cls = 'w-8 h-8 rounded-xl text-xs font-black border transition cursor-pointer shrink-0 ';
+        if (idx === state.currentIndex) {
+          cls += 'bg-sky-600 text-white border-sky-700 ring-2 ring-sky-200 ';
+        } else if (ans.checked && ans.isCorrect) {
+          cls += 'bg-emerald-100 text-emerald-800 border-emerald-300 ';
+        } else if (ans.checked && !ans.isCorrect) {
+          cls += 'bg-rose-100 text-rose-800 border-rose-300 ';
+        } else if (ans.shaded) {
+          cls += 'bg-slate-800 text-white border-slate-900 ';
+        } else {
+          cls += 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 ';
+        }
+        btn.className = cls;
+        btn.title = `الانتقال إلى السؤال ${toArabicDigits(idx + 1)}`;
+        btn.addEventListener('click', () => {
+          state.currentIndex = idx;
+          renderCurrentQuestion();
+        });
+        nav.appendChild(btn);
+      });
+    }
+
+    // بناء السجل المصغر للتظليل في لوحة التظليل الجانبية
+    function renderMiniSheetLog() {
+      const logEl = document.getElementById('miniSheetLog');
+      const shadedCount = state.answers.filter(a => a.shaded !== null).length;
+      document.getElementById('shadedCountText').textContent =
+        `${toArabicDigits(shadedCount)} / ${toArabicDigits(ADVENTURE_QUESTIONS.length)} مظلّل`;
+
+      logEl.innerHTML = '';
+      state.answers.forEach((ans, idx) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        const mark = ans.shaded ? ans.shaded : '—';
+        let style = 'py-1.5 px-1 rounded-xl border text-xs font-black transition cursor-pointer ';
+        if (idx === state.currentIndex) {
+          style += 'border-sky-500 bg-sky-50 text-sky-900 ';
+        } else if (ans.checked && ans.isCorrect) {
+          style += 'border-emerald-300 bg-emerald-50 text-emerald-800 ';
+        } else if (ans.checked && !ans.isCorrect) {
+          style += 'border-rose-300 bg-rose-50 text-rose-800 ';
+        } else if (ans.shaded) {
+          style += 'border-slate-700 bg-slate-100 text-slate-900 ';
+        } else {
+          style += 'border-slate-200 bg-white text-slate-400 ';
+        }
+        item.className = style;
+        item.textContent = `س${toArabicDigits(idx + 1)}: ${mark}`;
+        item.addEventListener('click', () => {
+          state.currentIndex = idx;
+          renderCurrentQuestion();
+        });
+        logEl.appendChild(item);
+      });
+    }
+
+    // اختيار/تظليل حرف (أ، ب، ج، د) وتحديث كل من بطاقات الخيارات ودوائر التظليل
+    async function selectShadeLetter(letter, playTone = true) {
+      const idx = state.currentIndex;
+      const ans = state.answers[idx];
+      if (ans.checked) return; // بعد التحقق يُثبّت التظليل لهذا السؤال
+
+      const changed = ans.shaded !== letter;
+      ans.shaded = letter;
+      if (playTone && changed) {
+        await SoundFX.playShade();
+      }
+      renderCurrentQuestion();
+    }
+
+    function clearCurrentShade() {
+      const idx = state.currentIndex;
+      const ans = state.answers[idx];
+      if (ans.checked) return;
+      ans.shaded = null;
+      renderCurrentQuestion();
+    }
+
+    /**
+     * رسم دائرة التظليل التفاعلية بقلم التظليل داخل Canvas.
+     * تسمح للطالب بالتظليل بالرسم الحر داخل الدائرة أو بالنقر المباشر.
+     */
+    function mountPenBubble(container, letter, q, ans) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex flex-col items-center gap-1 select-none';
+
+      const canvas = document.createElement('canvas');
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const size = 52;
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      canvas.className = 'shade-pen-canvas';
+      canvas.setAttribute('aria-label', `قلم تظليل الدائرة ${letter}`);
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const isShaded = ans.shaded === letter;
+      const isCorrectLetter = q.correct === letter;
+
+      let strokeColor = '#0284c7';
+      let fillColor = '#ffffff';
+      let labelColor = '#0284c7';
+
+      if (ans.checked) {
+        if (isCorrectLetter) {
+          strokeColor = '#15803d';
+          fillColor = '#16a34a';
+          labelColor = '#ffffff';
+        } else if (isShaded && !isCorrectLetter) {
+          strokeColor = '#b91c1c';
+          fillColor = '#dc2626';
+          labelColor = '#ffffff';
+        } else {
+          strokeColor = '#cbd5e1';
+          fillColor = '#f8fafc';
+          labelColor = '#94a3b8';
+        }
+      } else if (isShaded) {
+        strokeColor = '#0f172a';
+        fillColor = '#0f172a';
+        labelColor = '#ffffff';
+      }
+
+      // أوف سكرين لحساب نسبة التظليل الفعلي بالقلم داخل الدائرة
+      const maskCanvas = document.createElement('canvas');
+      maskCanvas.width = size;
+      maskCanvas.height = size;
+      const mctx = maskCanvas.getContext('2d');
+      mctx.lineCap = 'round';
+      mctx.lineJoin = 'round';
+      mctx.lineWidth = 11;
+      mctx.strokeStyle = '#000000';
+
+      let drawing = false;
+      let strokePoints = 0;
+
+      function redrawBubble() {
+        ctx.clearRect(0, 0, size, size);
+        const cx = size / 2;
+        const cy = size / 2;
+        const r = size / 2 - 3;
+
+        // خلفية الدائرة
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = fillColor;
+        ctx.fill();
+
+        // إذا ظلّل الطالب بالقلم نرسم أثر القلم الرصاصي/الحبري داخل الدائرة
+        if (!ans.checked && strokePoints > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, r - 1, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(maskCanvas, 0, 0, size, size);
+          ctx.restore();
+        }
+
+        // إطار الدائرة
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = strokeColor;
+        ctx.stroke();
+
+        // حرف الخيار في وسط الدائرة
+        ctx.fillStyle = strokePoints > 4 && !ans.checked ? '#ffffff' : labelColor;
+        ctx.font = '900 16px Cairo, Tajawal, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(letter, cx, cy + 1);
+      }
+
+      function computeCoverageRatio() {
+        const img = mctx.getImageData(0, 0, size, size).data;
+        let insideTotal = 0;
+        let shadedPixels = 0;
+        const cx = size / 2;
+        const cy = size / 2;
+        const r = size / 2 - 4;
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const dx = x - cx;
+            const dy = y - cy;
+            if (dx * dx + dy * dy <= r * r) {
+              insideTotal++;
+              const alpha = img[(y * size + x) * 4 + 3];
+              if (alpha > 40) shadedPixels++;
+            }
+          }
+        }
+        return insideTotal > 0 ? shadedPixels / insideTotal : 0;
+      }
+
+      function getLocalPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * size,
+          y: ((e.clientY - rect.top) / rect.height) * size
+        };
+      }
+
+      if (!ans.checked) {
+        canvas.addEventListener('pointerdown', async (e) => {
+          e.preventDefault();
+          canvas.setPointerCapture(e.pointerId);
+          drawing = true;
+          strokePoints = 1;
+          const pos = getLocalPos(e);
+          mctx.beginPath();
+          mctx.moveTo(pos.x, pos.y);
+          mctx.lineTo(pos.x + 0.1, pos.y + 0.1);
+          mctx.stroke();
+
+          if (ans.shaded !== letter) {
+            ans.shaded = letter;
+            await SoundFX.playShade();
+            updateHeaderStats();
+            renderQuestionNavDots();
+            renderMiniSheetLog();
+          }
+          redrawBubble();
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!drawing) return;
+          const pos = getLocalPos(e);
+          mctx.lineTo(pos.x, pos.y);
+          mctx.stroke();
+          strokePoints++;
+          redrawBubble();
+        });
+
+        const finishStroke = () => {
+          if (!drawing) return;
+          drawing = false;
+          const ratio = computeCoverageRatio();
+          // إذا ظلّل الطالب جزءاً واضحاً أو نقر على الدائرة، نعتمد التظليل
+          if (ratio >= 0.08 || strokePoints >= 2) {
+            selectShadeLetter(letter, false);
+          }
+        };
+
+        canvas.addEventListener('pointerup', finishStroke);
+        canvas.addEventListener('pointercancel', finishStroke);
+      }
+
+      redrawBubble();
+
+      const tag = document.createElement('span');
+      tag.className = 'text-[10px] font-extrabold text-slate-500';
+      tag.textContent = isShaded ? 'مظلّل' : 'ظلّل';
+
+      wrapper.appendChild(canvas);
+      wrapper.appendChild(tag);
+      container.appendChild(wrapper);
+    }
+
+    // عرض السؤال الحالي ولوحة التظليل بجانبه
+    function renderCurrentQuestion() {
+      const q = ADVENTURE_QUESTIONS[state.currentIndex];
+      const ans = state.answers[state.currentIndex];
+
+      updateHeaderStats();
+      renderQuestionNavDots();
+      renderMiniSheetLog();
+
+      // معلومات المرحلة
+      document.getElementById('stageBadgeIcon').textContent = q.stageIcon;
+      document.getElementById('stageTitleDisplay').textContent = q.stageName;
+      document.getElementById('indicatorTagDisplay').textContent = `المؤشر: ${q.indicator}`;
+      document.getElementById('storyCaptionDisplay').textContent = q.story;
+
+      // رقم السؤال ونقاطه ونصه
+      document.getElementById('questionNumberPill').textContent = `السؤال ${toArabicDigits(q.id)}`;
+      document.getElementById('questionPointsPill').textContent = '+١٠٠ نقطة';
+      document.getElementById('questionText').textContent = q.question;
+
+      // التلميح
+      const hintBox = document.getElementById('hintBox');
+      const hintText = document.getElementById('hintText');
+      if (ans.hintUsed) {
+        hintBox.classList.remove('hidden');
+        hintText.textContent = q.hint;
+      } else {
+        hintBox.classList.add('hidden');
+      }
+
+      // الوسيلة البصرية
+      document.getElementById('visualContainer').innerHTML = renderVisual(q);
+
+      // بطاقات الاختيارات المقابلة (مع عرض الجداول التكرارية المصغرة للسؤال ١ والسؤال ٤)
+      const choicesContainer = document.getElementById('choicesContainer');
+      choicesContainer.innerHTML = '';
+
+      ARABIC_LETTERS.forEach(letter => {
+        const isShaded = ans.shaded === letter;
+        const isCorrectLetter = q.correct === letter;
+
+        let cardClass = 'choice-card flex items-start justify-between gap-3 p-3.5 rounded-2xl border-2 bg-white ';
+        if (ans.checked) {
+          cardClass += 'locked ';
+          if (isCorrectLetter) {
+            cardClass += 'correct-choice ';
+          } else if (isShaded && !isCorrectLetter) {
+            cardClass += 'wrong-choice ';
+          } else {
+            cardClass += 'border-slate-100 opacity-75 ';
+          }
+        } else {
+          cardClass += isShaded ? 'selected-choice ' : 'border-slate-200 ';
+        }
+
+        const miniTableRows = q.optionTables && q.optionTables[letter];
+        const hTable = q.optionHorizontalTables && q.optionHorizontalTables[letter];
+        const symOption = q.optionSymbols && q.optionSymbols[letter];
+        const dotPlotOption = q.optionDotPlots && q.optionDotPlots[letter];
+        const seasonChartOption = q.optionSeasonCharts && q.optionSeasonCharts[letter];
+        let optionContentHtml = `<span class="font-extrabold text-slate-800 text-sm sm:text-base">${q.options[letter]}</span>`;
+
+        if (dotPlotOption) {
+          optionContentHtml = `
+            <div class="space-y-1.5">
+              ${renderDotPlotOption(dotPlotOption)}
+              <div class="text-[11px] font-bold text-slate-500 text-center">${q.options[letter]}</div>
+            </div>
+          `;
+        } else if (seasonChartOption) {
+          optionContentHtml = `
+            <div class="space-y-1.5">
+              ${renderSeasonBarOption(seasonChartOption)}
+              <div class="text-[11px] font-bold text-slate-500 text-center">${q.options[letter]}</div>
+            </div>
+          `;
+        } else if (symOption) {
+          optionContentHtml = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1 text-xl leading-none" dir="ltr">
+                ${renderSymbolSequence(symOption.count, symOption.symbol || q.symbol || '👕')}
+              </div>
+              <span class="text-xs font-bold text-slate-500">${q.options[letter]}</span>
+            </div>
+          `;
+        } else if (miniTableRows) {
+          optionContentHtml = `
+            <div class="w-full overflow-x-auto">
+              <table class="option-mini-table rounded-lg overflow-hidden">
+                <thead>
+                  <tr>
+                    <th>الفئة</th>
+                    <th>العدد</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${miniTableRows.map(r => `
+                    <tr>
+                      <td class="text-slate-800">${r.cat}</td>
+                      <td class="text-sky-900">${r.count}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        } else if (hTable) {
+          optionContentHtml = `
+            <div class="w-full overflow-x-auto">
+              <table class="option-mini-table rounded-lg overflow-hidden">
+                <tbody>
+                  <tr>
+                    <td class="bg-sky-50 text-sky-950 font-black whitespace-nowrap">${hTable.topLabel}</td>
+                    ${hTable.topValues.map(v => `<td class="text-slate-800">${v}</td>`).join('')}
+                  </tr>
+                  <tr>
+                    <td class="bg-sky-50 text-sky-950 font-black whitespace-nowrap">${hTable.bottomLabel}</td>
+                    ${hTable.bottomValues.map(v => `<td class="text-sky-900">${v}</td>`).join('')}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        const card = document.createElement('div');
+        card.className = cardClass;
+        card.setAttribute('role', 'radio');
+        card.setAttribute('aria-checked', String(isShaded));
+        card.innerHTML = `
+          <div class="flex items-start gap-3 flex-1">
+            <span class="w-8 h-8 rounded-full font-black text-sm flex items-center justify-center shrink-0 mt-0.5 ${
+              ans.checked && isCorrectLetter
+                ? 'bg-emerald-600 text-white'
+                : ans.checked && isShaded && !isCorrectLetter
+                ? 'bg-rose-600 text-white'
+                : isShaded
+                ? 'bg-sky-600 text-white'
+                : 'bg-slate-100 text-slate-700'
+            }">${letter}</span>
+            <div class="flex-1">${optionContentHtml}</div>
+          </div>
+          <span class="text-xs font-extrabold shrink-0 mt-1.5 ${
+            isShaded ? 'text-sky-700' : 'text-slate-400'
+          }">${isShaded ? 'مظلّل ●' : 'ظلّل ○'}</span>
+        `;
+
+        if (!ans.checked) {
+          card.addEventListener('click', () => selectShadeLetter(letter));
+        }
+        choicesContainer.appendChild(card);
+      });
+
+      // تحديث صف التظليل بقلم التظليل المباشر بجانب السؤال
+      document.getElementById('shadeRowLabel').textContent = `سؤال ${toArabicDigits(q.id)} — ظلل الإجابة:`;
+      const clearBtn = document.getElementById('clearShadeBtn');
+      clearBtn.disabled = ans.checked || !ans.shaded;
+
+      const bubblesRow = document.getElementById('activeBubblesRow');
+      bubblesRow.innerHTML = '';
+
+      ARABIC_LETTERS.forEach(letter => {
+        mountPenBubble(bubblesRow, letter, q, ans);
+      });
+
+      // شارة حالة التظليل وأزرار التحقق والانتقال
+      const statusBadge = document.getElementById('shadeStatusBadge');
+      const checkBtn = document.getElementById('checkAnswerBtn');
+      const nextBtn = document.getElementById('nextQuestionBtn');
+      const feedbackBanner = document.getElementById('feedbackBanner');
+
+      if (!ans.checked) {
+        nextBtn.classList.add('hidden');
+        feedbackBanner.classList.add('hidden');
+        if (ans.shaded) {
+          statusBadge.textContent = `مظلّل (${ans.shaded})`;
+          statusBadge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800';
+          checkBtn.disabled = false;
+        } else {
+          statusBadge.textContent = 'لم يُظلَّل';
+          statusBadge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
+          checkBtn.disabled = true;
+        }
+      } else {
+        checkBtn.disabled = true;
+        nextBtn.classList.remove('hidden');
+        const isLast = state.currentIndex === ADVENTURE_QUESTIONS.length - 1;
+        document.getElementById('nextBtnText').textContent = isLast ? 'إنهاء المغامرة وعرض التتويج' : 'التحدي التالي';
+
+        feedbackBanner.classList.remove('hidden');
+        const heroPrefix = state.playerName ? `يا ${state.playerName}، ` : '';
+        if (ans.isCorrect) {
+          statusBadge.textContent = 'إجابة صحيحة ✓';
+          statusBadge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+          feedbackBanner.className = 'mt-3.5 p-3.5 rounded-2xl border bg-emerald-50 border-emerald-200 text-emerald-950 text-xs sm:text-sm font-bold leading-relaxed animate-pop';
+          feedbackBanner.innerHTML = `<div class="flex items-start gap-2"><span class="text-lg">🌟</span><div>${heroPrefix}${q.praise}</div></div>`;
+        } else {
+          statusBadge.textContent = `الصحيح (${q.correct})`;
+          statusBadge.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+          feedbackBanner.className = 'mt-3.5 p-3.5 rounded-2xl border bg-rose-50 border-rose-200 text-rose-950 text-xs sm:text-sm font-bold leading-relaxed animate-pop';
+          feedbackBanner.innerHTML = `<div class="flex items-start gap-2"><span class="text-lg">💪</span><div>${heroPrefix}محاولة طيبة! الإجابة الصحيحة هي <strong>(${q.correct}) ${q.options[q.correct]}</strong>. ${q.hint}</div></div>`;
+        }
+      }
+    }
+
+    // التحقق من التظليل الحالي وحساب النقاط والتحفيز
+    async function handleCheckAnswer() {
+      const q = ADVENTURE_QUESTIONS[state.currentIndex];
+      const ans = state.answers[state.currentIndex];
+      if (!ans.shaded || ans.checked) return;
+
+      ans.checked = true;
+      ans.isCorrect = ans.shaded === q.correct;
+
+      const qCard = document.getElementById('questionCard');
+      if (ans.isCorrect) {
+        state.streak += 1;
+        if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+        const streakBonus = state.streak >= 2 ? (state.streak - 1) * 20 : 0;
+        const hintPenalty = ans.hintUsed ? 20 : 0;
+        const earned = Math.max(50, 100 + streakBonus - hintPenalty);
+        state.score += earned;
+        updateHeaderStats();
+        await SoundFX.playSuccess();
+        spawnConfetti(state.streak >= 3 ? 34 : 18);
+      } else {
+        state.streak = 0;
+        updateHeaderStats();
+        await SoundFX.playTryAgain();
+        qCard.classList.remove('animate-shake');
+        void qCard.offsetWidth;
+        qCard.classList.add('animate-shake');
+      }
+
+      renderCurrentQuestion();
+    }
+
+    // الانتقال للسؤال التالي أو شاشة الختام
+    function handleNextQuestion() {
+      if (state.currentIndex < ADVENTURE_QUESTIONS.length - 1) {
+        state.currentIndex += 1;
+        renderCurrentQuestion();
+      } else {
+        showSummaryScreen();
+      }
+    }
+
+    // عرض ملخص المغامرة والتقرير التحفيزي
+    async function showSummaryScreen() {
+      document.getElementById('gameScreen').classList.add('hidden');
+      const summaryEl = document.getElementById('summaryScreen');
+      summaryEl.classList.remove('hidden');
+
+      const correctCount = state.answers.filter(a => a.isCorrect).length;
+      const total = ADVENTURE_QUESTIONS.length;
+      const namePart = state.playerName ? ` يا ${state.playerName}` : '';
+      const certName = state.playerName ? state.playerName : 'بطل / بطلة البيانات المتميز';
+
+      let title = `أحسنت${namePart}! أتممت المغامرة بنجاح`;
+      let msg = `تدرّبت على جمع البيانات وتنظيمها وتمثيلها وقراءتها وتفسيرها في ناتج التعلم ١٣.`;
+      let trophy = '🏅';
+      let rank = 'مؤهل متميز';
+
+      if (correctCount === total) {
+        title = `وسام بطل البيانات الذهبي${namePart}!`;
+        msg = `أجبت على جميع التحديات الستة عشر بدقة متناهية (${toArabicDigits(total)} من ${toArabicDigits(total)}) وظللت كل إجابة بثقة!`;
+        trophy = '🏆';
+        rank = 'بطل ذهبي (امتياز)';
+        await SoundFX.playFanfare();
+        spawnConfetti(48);
+      } else if (correctCount >= 11) {
+        title = `رائع جداً${namePart}! أداء مميز في ناتج التعلم ١٣`;
+        msg = `حصلت على ${toArabicDigits(correctCount)} من ${toArabicDigits(total)} إجابات صحيحة، ومع قليل من المراجعة ستصل للقمة الكاملة!`;
+        trophy = '🌟';
+        rank = 'متفوق جداً';
+        await SoundFX.playSuccess();
+        spawnConfetti(28);
+      }
+
+      document.getElementById('trophyEmoji').textContent = trophy;
+      document.getElementById('finalTitle').textContent = title;
+      document.getElementById('finalMessage').textContent = msg;
+      document.getElementById('finalCorrectCount').textContent = `${toArabicDigits(correctCount)} / ${toArabicDigits(total)}`;
+      document.getElementById('finalScoreDisplay').textContent = toArabicDigits(state.score);
+      document.getElementById('finalStreakDisplay').textContent = `${toArabicDigits(state.maxStreak)} 🔥`;
+
+      // تحديث بيانات شهادة الإنجاز الشاملة للجنسين
+      document.getElementById('certRecipientName').textContent = certName;
+      document.getElementById('certScoreRatio').textContent = `${toArabicDigits(correctCount)} / ${toArabicDigits(total)}`;
+      document.getElementById('certPoints').textContent = `${toArabicDigits(state.score)} نقطة`;
+      document.getElementById('certRank').textContent = rank;
+
+      const reviewList = document.getElementById('reviewList');
+      reviewList.innerHTML = '';
+
+      ADVENTURE_QUESTIONS.forEach((q, idx) => {
+        const a = state.answers[idx];
+        const ok = Boolean(a.isCorrect);
+        const card = document.createElement('div');
+        card.className = `p-3.5 rounded-2xl border flex items-start justify-between gap-3 ${
+          ok ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/70 border-rose-200'
+        }`;
+        card.innerHTML = `
+          <div class="space-y-1">
+            <div class="text-xs font-black text-slate-900">سؤال ${toArabicDigits(q.id)} • ${q.stageName}</div>
+            <div class="text-xs text-slate-700 font-bold line-clamp-2">${q.question}</div>
+            <div class="text-xs font-extrabold ${ok ? 'text-emerald-800' : 'text-rose-800'}">
+              تظليلك: (${a.shaded || 'لم يُظلّل'}) • الإجابة الصحيحة: (${q.correct}) ${q.options[q.correct]}
+            </div>
+          </div>
+          <span class="text-xl shrink-0">${ok ? '✅' : '📌'}</span>
+        `;
+        reviewList.appendChild(card);
+      });
+    }
+
+    // إعادة ضبط المغامرة
+    function resetAdventure() {
+      state.currentIndex = 0;
+      state.score = 0;
+      state.streak = 0;
+      state.maxStreak = 0;
+      state.answers = ADVENTURE_QUESTIONS.map(() => ({
+        shaded: null,
+        checked: false,
+        isCorrect: null,
+        hintUsed: false
+      }));
+
+      document.getElementById('summaryScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      renderCurrentQuestion();
+    }
+
+    // ربط الأحداث الرئيسية
+    document.getElementById('startAdventureBtn').addEventListener('click', () => {
+      state.playerName = document.getElementById('playerNameInput').value.trim();
+      document.getElementById('welcomeScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      renderCurrentQuestion();
+      SoundFX.playShade();
+    });
+
+    document.getElementById('clearShadeBtn').addEventListener('click', clearCurrentShade);
+    document.getElementById('checkAnswerBtn').addEventListener('click', handleCheckAnswer);
+    document.getElementById('nextQuestionBtn').addEventListener('click', handleNextQuestion);
+    document.getElementById('replayAdventureBtn').addEventListener('click', resetAdventure);
+    document.getElementById('printCertificateBtn').addEventListener('click', () => {
+      window.print();
+    });
+
+    document.getElementById('hintBtn').addEventListener('click', () => {
+      const ans = state.answers[state.currentIndex];
+      ans.hintUsed = true;
+      renderCurrentQuestion();
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      SoundFX.enabled = !SoundFX.enabled;
+      document.getElementById('soundIcon').textContent = SoundFX.enabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = SoundFX.enabled ? 'الصوت' : 'صامت';
+    });
+
+    // مزامنة نص عدد التحديات في شاشة البداية مع طول بنك الأسئلة
+    const welcomeCountEl = document.getElementById('welcomeQuestionCountText');
+    if (welcomeCountEl) {
+      welcomeCountEl.textContent = `${toArabicDigits(ADVENTURE_QUESTIONS.length)} تحدياً مشوّقاً`;
+    }
+  </script>
+</body>
+</html>
